@@ -23,7 +23,7 @@ test('React renderer versions and type families remain paired', () => {
   expect(manifest.dependencies['react-dom']).toBe(manifest.dependencies.react);
   expect(manifest.devDependencies['@types/react']).toBe('19.3.0');
   expect(manifest.devDependencies['@types/react-dom']).toBe('19.3.0');
-  expect(manifest.dependencies.next).toBe('16.4.3');
+  expect(manifest.dependencies.next).toBe('16.4.6');
 });
 
 test('the frozen lock workspace matches the manifest identity and direct dependencies', () => {
