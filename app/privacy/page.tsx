@@ -10,7 +10,7 @@ const pageJsonLd = {
   url: 'https://prompt-info.helloworldfirm.com/privacy/',
   isPartOf: { '@id': 'https://prompt-info.helloworldfirm.com/#website' },
   datePublished: '2026-04-21',
-  dateModified: '2026-10-16',
+  dateModified: '2026-11-30',
   author: AUTHOR_REF,
   publisher: {
     '@type': 'Organization',
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           This page explains the practical data boundaries for Prompt Info. The utility is designed for browser-based estimation, public model metadata, and support conversations.
         </p>
         <p className="mt-6 text-xs font-medium text-rose-muted">
-          <time dateTime="2026-10-16">Updated October 16, 2026</time>.
+          <time dateTime="2026-11-30">Updated November 30, 2026</time>.
         </p>
         <div className="mt-10 grid gap-px bg-rose-highlightMed md:grid-cols-3">
           {[
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         <div className="mt-px grid gap-px bg-rose-highlightMed md:grid-cols-2">
           {[
             ['No account profile', 'Prompt Info does not ask visitors to create an account, submit payment details, or store private model credentials.'],
-            ['Operational data', 'Basic site delivery may involve normal hosting logs, browser requests, and pricing or model metadata requests. These records are used to operate the site and evaluate issues. They are not used to build visitor accounts.'],
+            ['Operational data', 'Basic site delivery may involve normal hosting logs, browser requests, and pricing or model metadata requests. These records are used to operate the site and evaluate issues. They are not used to build visitor accounts. The site also loads Cloudflare Web Analytics, a cookieless script that reports page views and load timings to Cloudflare. Prompt text is not part of that.'],
             ['Support requests', 'When you contact Hello.World Consulting, include only the details needed to reproduce the issue or discuss the workflow. Synthetic examples are preferred for troubleshooting.'],
             ['Third-party references', 'External documentation links and provider references are included for review context. Those destinations are governed by their own policies and availability.'],
           ].map(([title, body]) => (
