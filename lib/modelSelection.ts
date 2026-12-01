@@ -3,7 +3,9 @@
 const DEFAULT_MODEL_PREFERENCES = [
   /openai:\s*gpt-[\d.]+\s+sol(?:\s*\([^)]*\))?$/i,
   /anthropic:\s*claude\s+(?:[\d.]+\s+)?sonnet/i,
-  /google:\s*gemini\s+[\d.]+\s+flash(?:\s*\([^)]*\))?$/i,
+  // Any single tier name after the version: Gemini 4 is Carbon, Neon,
+  // Hydrogen and Argon, with no "Flash" row to match.
+  /google:\s*gemini\s+[\d.]+\s+[a-z]+(?:\s*\([^)]*\))?$/i,
   /openai:\s*gpt/i,
   /moonshot(?:ai)?:\s*kimi/i,
   /(?:spacex)?xai:\s*grok/i,

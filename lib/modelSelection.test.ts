@@ -83,6 +83,21 @@ test('natural version order handles two-digit generations and keeps provider div
   expect(chooseDefaultModels(models, prices, 3)).toEqual(['OpenAI: GPT-10 Sol', 'Anthropic: Claude Sonnet 10', 'Google: Gemini 10 Flash']);
 });
 
+test('the Google default follows a new generation that drops the Flash name', () => {
+  // The OpenRouter catalog on 2026-11-30: Gemini 4 ships as Carbon, Neon,
+  // Hydrogen and Argon, so a pattern that needs "Flash" stayed on Gemini 3.8.
+  const models = [
+    'Google: Gemini Neon Latest', 'Google: Gemini 4 Neon', 'Google: Gemini 4 Neon (batch)', 'Google: Gemini 4 Hydrogen',
+    'Google: Gemini 4 Carbon', 'Google: Gemini 4 Argon', 'Google: Gemini Omni 1.2 Flash', 'Google: Gemini 3.8 Flash',
+    'Google: Gemini 3.8 Flash (batch)', 'Google: Gemini 3.5 Flash Lite', 'Google: Gemini 3.1 Pro Preview', 'Google: Gemma 4 31B',
+    'OpenAI: GPT-6.2 Sol', 'Anthropic: Claude Sonnet 5.5',
+  ];
+  const prices = Object.fromEntries(models.map(model => [model, { pricing: { input: 0.001, output: 0.002 }, co2eFactor: 0 }]));
+  expect(chooseDefaultModels(models, prices, 3)).toEqual(['OpenAI: GPT-6.2 Sol', 'Anthropic: Claude Sonnet 5.5', 'Google: Gemini 4 Neon']);
+  const older = models.filter(model => !model.includes('Gemini 4 '));
+  expect(chooseDefaultModels(older, prices, 3)[2]).toBe('Google: Gemini 3.8 Flash');
+});
+
 describe('default model variants', () => {
   const rate = (input: number) => ({ pricing: { input, output: input * 5 }, co2eFactor: 0.0002 });
   const pricing: PricingMap = {
