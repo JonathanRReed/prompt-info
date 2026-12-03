@@ -17,6 +17,12 @@ const count = (value: unknown, required = false): number => {
   return value;
 };
 
+/**
+ * The record parsed, but its accounting cannot be priced from the fields read here.
+ * A caller can tell this apart from a typo or a bad count.
+ */
+export class UnsupportedUsageError extends Error {}
+
 /** Import usage records only. Retain no prompts, completions, keys or response metadata. */
 export function importUsage(text: string): MeasuredRequest[] {
   if (text.length > 1_000_000)
@@ -35,13 +41,14 @@ export function importUsage(text: string): MeasuredRequest[] {
     const row = object(envelope.usage ?? envelope.usageMetadata ?? entry);
     let value: MeasuredRequest;
     try {
-      if ('iterations' in row) {
-        throw new Error(
+      // Claude types `iterations` as nullable; null means there is no breakdown to miss.
+      if (row.iterations !== undefined && row.iterations !== null) {
+        throw new UnsupportedUsageError(
           'Iteration-based usage is not supported yet. Compaction or advisor work may be missing from top-level totals; no cost can be calculated for this import.',
         );
       }
       if ('tool_use_input_tokens' in row || 'thoughts_tokens' in row) {
-        throw new Error(
+        throw new UnsupportedUsageError(
           'Gemini Interactions usage is not supported yet. Use generateContent usageMetadata or normalized input/output totals, including tool input and thinking.',
         );
       }
@@ -122,7 +129,9 @@ export function importUsage(text: string): MeasuredRequest[] {
         );
       return value;
     } catch (error) {
-      throw new Error(
+      const Rejection =
+        error instanceof UnsupportedUsageError ? UnsupportedUsageError : Error;
+      throw new Rejection(
         `Request ${index + 1}: ${error instanceof Error ? error.message : 'Invalid usage.'}`,
       );
     }

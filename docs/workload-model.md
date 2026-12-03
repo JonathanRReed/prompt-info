@@ -42,6 +42,9 @@ advisor iterations can also use a different model. Summing everything at one
 selected model's rate would not be reliable support. No price is calculated for
 these imports. A rejected import keeps previous rows available for editing but
 hides their receipt until supported usage is imported or the rows are edited.
+`iterations: null` is treated as no breakdown and imports normally. A typo or
+an out-of-range count is a different case: nothing is replaced and the current
+receipt stays.
 
 ## Gemini usage imports
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { importUsage } from './importUsage';
+import { importUsage, UnsupportedUsageError } from './importUsage';
 import { priceMeasuredUsage } from './measuredUsage';
 import fixtures from '../tests/fixtures/usage-iterations.json';
 
@@ -19,7 +19,7 @@ for (const name of ['threshold', 'advisor'] as const) {
 }
 
 for (const [name, iterations] of [
-  ['empty', []], ['null', null], ['object', {}], ['string', 'unknown'],
+  ['empty', []], ['object', {}], ['string', 'unknown'],
 ] as const) {
   test(`does not accept ${name} iterations as complete totals`, () => {
     expect(() => importUsage(JSON.stringify({
@@ -27,6 +27,32 @@ for (const [name, iterations] of [
     }))).toThrow(unsupported);
   });
 }
+
+// The Claude SDK types `iterations` as nullable. Null is an absent breakdown.
+test('null iterations import as ordinary Claude usage', () => {
+  expect(importUsage(JSON.stringify({
+    usage: { input_tokens: 10, output_tokens: 2, iterations: null },
+  }))).toEqual([{ input: 10, cached: 0, written: 0, output: 2, reasoning: 0 }]);
+});
+
+test('only unsupported accounting is marked as such, not typos or bad counts', () => {
+  const rejection = (text: string) => {
+    try {
+      importUsage(text);
+    } catch (error) {
+      return error;
+    }
+    return null;
+  };
+  expect(rejection(JSON.stringify(fixtures.threshold))).toBeInstanceOf(UnsupportedUsageError);
+  expect(rejection(JSON.stringify({ tool_use_input_tokens: 1, input: 1, output: 1 })))
+    .toBeInstanceOf(UnsupportedUsageError);
+  for (const text of ['{"input": 1000,', JSON.stringify({ input: 1.5, output: 1 })]) {
+    const error = rejection(text);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(UnsupportedUsageError);
+  }
+});
 
 for (const [name, usage] of [
   ['normalized', { input: 10, output: 2 }],

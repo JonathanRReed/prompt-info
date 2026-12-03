@@ -1,5 +1,5 @@
 'use client';
-import { importUsage } from '../../lib/importUsage';
+import { importUsage, UnsupportedUsageError } from '../../lib/importUsage';
 import { useEffect, useRef, useState } from 'react';
 import ModelSelect from '../../components/ModelSelect';
 import { chooseDefaultModels } from '../../lib/modelSelection';
@@ -189,7 +189,9 @@ export default function MeasuredUsage({
                       `Imported ${imported.length} ${imported.length === 1 ? 'request' : 'requests'}. Previous rows were replaced.`,
                     );
                   } catch (error) {
-                    setImportFailed(true);
+                    // A typo or a bad count says nothing about the rows already
+                    // priced. Only usage this tool cannot account for hides them.
+                    if (error instanceof UnsupportedUsageError) setImportFailed(true);
                     setImportStatus(
                       error instanceof Error
                         ? error.message

@@ -80,6 +80,28 @@ for (const name of ['threshold', 'advisor'] as const) {
   });
 }
 
+test('a JSON typo leaves a valid receipt alone, and cannot lift an unsupported-usage block', async ({ page }) => {
+  const total = page.getByTestId('measured-total');
+  const copy = page.getByRole('button', { name: 'Copy usage receipt', exact: true });
+  const usage = page.getByLabel('Usage object or array of requests');
+  const apply = page.getByRole('button', { name: 'Replace rows with imported usage', exact: true });
+
+  await usage.fill('{"input": 1000,');
+  await apply.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Paste a JSON usage object' })).toBeVisible();
+  await expect(total).toHaveText('$0.0070');
+  await expect(copy).toBeEnabled();
+  await expect(page.getByLabel('Total input', { exact: true })).toHaveValue('1000');
+
+  await importValue(page, fixtures.threshold);
+  await expect(total).toHaveText('Unavailable');
+  await usage.fill('{"input": 1000,');
+  await apply.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Paste a JSON usage object' })).toBeVisible();
+  await expect(total).toHaveText('Unavailable');
+  await expect(copy).toBeDisabled();
+});
+
 test('a second-request rejection preserves rows without a partial receipt, then manual editing recovers', async ({ page }) => {
   await importValue(page, [{ input: 999, output: 99 }, fixtures.advisor]);
   await expect(page.getByRole('status').filter({ hasText: /Request 2:.*Iteration/i })).toBeVisible();

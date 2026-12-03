@@ -117,8 +117,9 @@ test('engineer imports real usage and compares current rates privately', async (
       exact: true,
     })
     .click();
-  await expect(page.getByTestId('measured-total')).toHaveText('Unavailable');
-  await expect(page.getByRole('button', { name: 'Copy usage receipt', exact: true })).toBeDisabled();
+  // A bad count is not unsupported accounting: the earlier rows keep their price.
+  await expect(page.getByTestId('measured-total')).toHaveText('$0.0055');
+  await expect(page.getByRole('button', { name: 'Copy usage receipt', exact: true })).toBeEnabled();
   await expect(page.getByLabel('Total input', { exact: true })).toHaveValue('1000');
   await expect(page.getByLabel('Total output, including thinking', { exact: true })).toHaveValue('500');
   await expect(page.getByText(/Request 1: Token counts/)).toBeVisible();
