@@ -19,7 +19,6 @@ const CHECK_SPRING = { type: 'spring', duration: 0.4, bounce: 0.35 } as const
 const COPY_RESET_MS = 1800
 
 export type CodeBlockProps = Omit<React.ComponentProps<'div'>, 'children'> & {
-    /** The source code to render. */
     code: string
     /** Prism language id, e.g. "tsx", "css", "json", "bash". */
     language?: string
@@ -33,9 +32,7 @@ export type CodeBlockProps = Omit<React.ComponentProps<'div'>, 'children'> & {
     showFrame?: boolean
     /** Show the header bar. Ignored when the frame is off. */
     showHeader?: boolean
-    /** Show the line-number gutter. */
     showLineNumbers?: boolean
-    /** Show the copy-to-clipboard button. */
     showCopyButton?: boolean
     /** Optional 1-based line numbers to highlight with an accent wash. Off when omitted. */
     highlightLines?: number[]
@@ -176,8 +173,6 @@ function buildTheme(accent: string, mode: 'dark' | 'light' = 'dark') {
 
     return { colors, theme }
 }
-
-/* ------------------------------- copy button ------------------------------- */
 
 function CopyButton({ code, floating }: { code: string; floating?: boolean }) {
     const [copied, setCopied] = useState(false)
