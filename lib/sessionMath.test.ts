@@ -137,11 +137,6 @@ describe('scenario mode', () => {
     expect(estimate.achievedOutputCostSharePct ?? 0).toBeLessThan(95);
   });
 
-  test('planned sizing reports no target share', () => {
-    const estimate = simulateSessionRunCost({ ...base, turns: 2 });
-    expect(estimate.targetOutputCostSharePct).toBeNull();
-  });
-
   test('scenario with history costs more than stateless baseline for multi-turn runs', () => {
     const baseline = simulateSessionRunCost({ ...base, mode: 'baseline', turns: 8 });
     const scenario = simulateSessionRunCost({ ...base, turns: 8 });

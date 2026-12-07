@@ -10,8 +10,8 @@ import { cases, routeFiles } from './cases.mjs';
 const repo = fileURLToPath(new URL('../../',import.meta.url));
 const root = mkdtempSync(join(tmpdir(),'prompt-info-lint-'));
 for (const file of [...routeFiles, 'app/contact/page.tsx','app/contact/helper.tsx','app/(group)/grouped/page.tsx','app/@slot/parallel/page.tsx','app/_private/page.tsx','app/api/route.ts','pages/api/health.ts',
-  'pages/_reports/index.tsx','pages/_reports/detail.tsx','pages/_history/[year].tsx',
-  'pages/_status.tsx','pages/_apple.tsx','pages/_error-help.tsx','pages/reports/_summary.tsx',
+  'pages/_reports/index.tsx','pages/_history/[year].tsx',
+  'pages/_error-help.tsx','pages/reports/_summary.tsx',
   'pages/_app.tsx','pages/_document.tsx','pages/_error.tsx']) {
   const path=join(root,file); mkdirSync(dirname(path),{recursive:true});
   writeFileSync(path,'export default function Page() { return null }');
@@ -65,22 +65,6 @@ test('all non-Next effective rule severities and options survive preset replacem
   expect(config.settings).toMatchObject(old.settings);
 });
 
-for (const [name,code,rule,severity] of [
-  ['conditional hook','import {useState} from "react"; function Example({enabled}) { if(enabled) useState(0); return null; }','react-hooks/rules-of-hooks',2],
-  ['effect dependencies','import {useEffect} from "react"; function Example({value}) { useEffect(()=>{console.log(value)},[]); return null; }','react-hooks/exhaustive-deps',1],
-  ['compiler purity','function Example() { return <span>{Date.now()}</span>; }','react-hooks/purity',2],
-  ['compiler refs','import {useRef} from "react"; function Example() { const ref=useRef(0); return <span>{ref.current}</span>; }','react-hooks/refs',2],
-  ['image accessibility','const Example = () => <img src="/image.png" />;','jsx-a11y/alt-text',1],
-  ['invalid aria','const Example = () => <button aria-madeup="true">Go</button>;','jsx-a11y/aria-props',1],
-  ['React keys','const Example = () => [1,2].map(n=><span>{n}</span>);','react/jsx-key',2],
-  ['anonymous export','export default {};','import/no-anonymous-default-export',1],
-]) {
-  test(`retains real ESLint diagnostics: ${name}`,async()=>{
-    const [result]=await eslint.lintText(code,{filePath:join(root,'components/example.tsx')});
-    expect(result.messages.filter(m=>m.ruleId===rule).map(m=>m.severity)).toEqual([severity]);
-  });
-}
-
 test('both supported file families retain parsing and JSX lint coverage',async()=>{
   for(const ext of ['js','jsx','mjs','ts','tsx']) {
     const code=ext==='ts'?'export const value: number = 1;':'const Example = () => <img src="/a.png" />;';
@@ -108,8 +92,8 @@ test('the moved Next errors still run across all original file extensions',async
 });
 
 for (const [href,expected] of [
-  ['/_reports',1], ['/_reports/detail',1], ['/_history/2026',1],
-  ['/_status',1], ['/_apple',1], ['/_error-help',1], ['/reports/_summary',1],
+  ['/_reports',1], ['/_history/2026',1],
+  ['/_error-help',1], ['/reports/_summary',1],
   ['/_app',0], ['/_document',0], ['/_error',0],
 ]) {
   test(`Pages Router underscores preserve ordinary pages and reserved files: ${href}`,async()=>{

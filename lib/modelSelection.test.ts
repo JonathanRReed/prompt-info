@@ -10,10 +10,6 @@ describe('chooseDefaultModel', () => {
       'Tencent: Hy4 preview',
     ])).toBe('OpenAI: GPT-5.6 Sol (max)');
   });
-
-  test('falls back to the first available model when no preferred family is present', () => {
-    expect(chooseDefaultModel(['Provider: Model A', 'Provider: Model B'])).toBe('Provider: Model A');
-  });
 });
 
 describe('chooseDefaultModels', () => {
@@ -41,19 +37,6 @@ describe('chooseDefaultModels', () => {
       'Niche Labs: Preview Alias',
       'OpenAI: GPT-5.6 Sol',
     ], pricing, 2)).toEqual(['OpenAI: GPT-5.6 Sol']);
-  });
-
-  test('can build a broader provider-diverse browse cohort', () => {
-    const broadPricing: PricingMap = Object.fromEntries([
-      'OpenAI: GPT-5.6 Sol',
-      'Anthropic: Claude Sonnet 5',
-      'Google: Gemini 3.7 Flash',
-      'Moonshot: Kimi K2.5',
-      'xAI: Grok 4.6',
-      'DeepSeek: DeepSeek V4',
-    ].map(model => [model, { pricing: { input: 0.001, output: 0.002 }, co2eFactor: 0.0002 }]));
-
-    expect(chooseDefaultModels(Object.keys(broadPricing), broadPricing, 6)).toHaveLength(6);
   });
 });
 

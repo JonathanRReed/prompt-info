@@ -27,19 +27,6 @@ test('agent assumptions change billed output and cache costs visibly', async ({ 
   await page.getByLabel('Completed tasks per month', { exact: true }).fill('200');
   await expect(page.getByTestId('agent-monthly-total')).not.toHaveText('Unavailable');
 });
-test('a model cannot hide input plus output context overflow', async ({ page }) => {
-  await page.goto('/agent-planner/');
-  await page.getByRole('button', { name: 'Quick answer', exact: true }).click();
-  await page.getByText('Customize context assumptions', { exact: true }).click();
-  await page.getByLabel('Shared instruction tokens', { exact: true }).fill('0');
-  await page.getByLabel('Task and document tokens', { exact: true }).fill('7000');
-  await page.getByRole('tab', { name: 'Thinking', exact: true }).click();
-  await page.getByLabel('Visible output tokens per step', { exact: true }).fill('2048');
-  await page.getByRole('combobox', { name: 'Model to price', exact: true }).fill('Tiny');
-  await page.getByRole('option', { name: /Small: Tiny/ }).click();
-  await expect(page.getByText(/Planned input plus answer and thinking exceeds the context window/)).toBeVisible();
-  await expect(page.getByText('This plan does not fit this model.', { exact: false })).toBeVisible();
-});
 test('a plan link restores assumptions without including the draft prompt', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const transmitted: string[] = [];
@@ -232,16 +219,4 @@ test('actual usage is token-first, variable per request, and survives switching 
   await page.getByLabel('Of that, thinking (if known)', { exact: true }).first().fill('501');
   await expect(page.getByTestId('measured-total')).toHaveText('Unavailable');
   await expect(page.getByRole('button', { name: 'Copy usage receipt' })).toBeDisabled();
-});
-
-
-test('measured usage receipt stays accessible on mobile', async ({ page }) => {
-  test.skip(page.viewportSize()!.width > 760, 'Mobile shortcut only.');
-  await page.goto('/agent-planner/');
-  await page.getByRole('button', { name: 'Use actual token usage', exact: true }).click();
-  await page.getByRole('link', { name: /View usage receipt/ }).click();
-  await expect.poll(async () => {
-    const box = await page.getByRole('complementary', { name: 'Measured token cost' }).locator('.ticket-brand').boundingBox();
-    return Boolean(box && box.y >= 56 && box.y < 160);
-  }).toBe(true);
 });

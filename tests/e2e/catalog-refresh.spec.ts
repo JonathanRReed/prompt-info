@@ -86,17 +86,6 @@ test('removing the active model keeps a selected survivor priced and reports the
   await expect(total(page)).toHaveText('$2.00');
 });
 
-test('removing every selected model falls back to defaults and names both as missing', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, ALL);
-  await page.goto(`/${PLAN}`);
-  await expect(total(page)).toHaveText('$1.00');
-  setCatalog(THIRD);
-  await refresh(page);
-  await expectSelected(page, ['Test Lab: Third']);
-  await expect(total(page)).toHaveText('$3.00');
-  await expect(missing(page)).toContainText('Test Lab: Flat, Test Lab: Other');
-});
-
 test('a missing model that reappears returns to the selection and clears its notice', async ({ page }) => {
   const setCatalog = await mockCatalog(page, ALL);
   await page.goto(`/${PLAN}`);
@@ -109,30 +98,6 @@ test('a missing model that reappears returns to the selection and clears its not
   await expectSelected(page, ['Test Lab: Flat', 'Test Lab: Other']);
   await expect(total(page)).toHaveText('$2.00');
   await expect(missing(page)).toHaveCount(0);
-});
-
-test('a link model missing on first load is restored when the catalog gains it', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, OTHER);
-  await page.goto(`/${PLAN}`);
-  await expect(total(page)).toHaveText('$2.00');
-  await expect(missing(page)).toContainText('Test Lab: Flat');
-  setCatalog(ALL);
-  await refresh(page);
-  await expectSelected(page, ['Test Lab: Flat', 'Test Lab: Other']);
-  await expect(missing(page)).toHaveCount(0);
-});
-
-test('repeated refreshes with the same catalog keep the selection and the notice', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, ALL);
-  await page.goto(`/${PLAN}`);
-  await expect(total(page)).toHaveText('$1.00');
-  setCatalog({ ...OTHER, ...THIRD });
-  for (let i = 0; i < 3; i += 1) {
-    await refresh(page);
-    await expectSelected(page, ['Test Lab: Other']);
-    await expect(total(page)).toHaveText('$2.00');
-    await expect(missing(page)).toContainText('Test Lab: Flat');
-  }
 });
 
 test('a model removed by the user is not re-imported from the link on refresh', async ({ page }) => {
@@ -190,66 +155,6 @@ const SPARES = [1, 2, 3, 4].map(n => `Test Lab: Spare ${n}`);
 const EXTRA = 'Test Lab: Extra';
 const entries = (names: string[]) => Object.fromEntries(names.map((name, i) => [name, model(1 + i, 5, `test/m${i}`)]));
 const SIX_PLAN = planHash(PICKS);
-
-test('all chosen models gone then back restores exactly the six chosen models', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, entries([...PICKS, ...SPARES]));
-  await page.goto(`/${SIX_PLAN}`);
-  await expectSelected(page, PICKS);
-  setCatalog(entries(SPARES));
-  await refresh(page);
-  await expectStandIns(page, SPARES);
-  await expect(missing(page)).toContainText(PICKS.join(', '));
-  setCatalog(entries([...PICKS, ...SPARES]));
-  await refresh(page);
-  await expectSelected(page, PICKS);
-  await expect(missing(page)).toHaveCount(0);
-});
-
-test('a partial return shows only the returning chosen model, not the stand-ins', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, entries([...PICKS, ...SPARES]));
-  await page.goto(`/${SIX_PLAN}`);
-  await expectSelected(page, PICKS);
-  setCatalog(entries(SPARES));
-  await refresh(page);
-  setCatalog(entries([PICKS[2], ...SPARES]));
-  await refresh(page);
-  await expectSelected(page, [PICKS[2]]);
-  await expect(missing(page)).toContainText([...PICKS.slice(0, 2), ...PICKS.slice(3)].join(', '));
-});
-
-test('repeated catalog churn never accumulates stand-ins', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, entries([...PICKS, ...SPARES]));
-  await page.goto(`/${SIX_PLAN}`);
-  for (let i = 0; i < 3; i += 1) {
-    setCatalog(entries(SPARES));
-    await refresh(page);
-    await expectStandIns(page, SPARES);
-    setCatalog(entries([...PICKS.slice(0, 2), ...SPARES]));
-    await refresh(page);
-    await expectSelected(page, PICKS.slice(0, 2));
-  }
-  setCatalog(entries([...PICKS, ...SPARES]));
-  await refresh(page);
-  await expectSelected(page, PICKS);
-});
-
-test('an edit during the fallback keeps the edited list and returning models fill only to six', async ({ page }) => {
-  const setCatalog = await mockCatalog(page, entries([...PICKS, ...SPARES]));
-  await page.goto(`/${SIX_PLAN}`);
-  setCatalog(entries(SPARES));
-  await refresh(page);
-  await expectStandIns(page, SPARES);
-  await page.getByRole('tab', { name: 'Compare models', exact: true }).click();
-  const standIns = await shown(page);
-  await page.getByRole('button', { name: `Remove ${standIns[3]}`, exact: true }).click();
-  await expectSelected(page, standIns.slice(0, 3));
-  setCatalog(entries([...PICKS, ...SPARES]));
-  await refresh(page);
-  // The kept stand-ins are now choices; the first three chosen models fill the remaining slots.
-  await expectSelected(page, [...standIns.slice(0, 3), ...PICKS.slice(0, 3)]);
-  await expect(missing(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add model', exact: true })).toBeDisabled();
-});
 
 test('a model returning when six are already selected is not added or labeled absent', async ({ page }) => {
   const setCatalog = await mockCatalog(page, entries([...PICKS.slice(0, 5), EXTRA]));

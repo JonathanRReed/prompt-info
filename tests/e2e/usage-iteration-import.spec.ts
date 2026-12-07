@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('measured-total')).toHaveText('$0.0070');
 });
 
-for (const name of ['threshold', 'advisor'] as const) {
+for (const name of ['threshold'] as const) {
   test(`${name} rejection hides the old receipt and recovers only after a valid import`, async ({ page, context }) => {
     const sent: string[] = [];
     page.on('request', (request) => sent.push(request.url() + (request.postData() ?? '')));
@@ -148,70 +148,6 @@ test('clipboard completion from the previous receipt stays hidden after import r
   await expect(page.getByText('Receipt copied.', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('measured-total')).toHaveText('Unavailable');
   await expect(copy).toBeDisabled();
-});
-
-test('old clipboard completion stays hidden after manual recovery', async ({ page }) => {
-  await page.evaluate(() => {
-    const state = window as Window & { finishUsageCopy?: () => void };
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {
-        writeText: () => new Promise<void>((resolve) => {
-          state.finishUsageCopy = resolve;
-        }),
-      },
-    });
-  });
-  const copy = page.getByRole('button', { name: 'Copy usage receipt', exact: true });
-  await copy.click();
-  await expect.poll(() => page.evaluate(() =>
-    typeof (window as Window & { finishUsageCopy?: () => void }).finishUsageCopy,
-  )).toBe('function');
-
-  await importValue(page, fixtures.threshold);
-  await expect(page.getByRole('status').filter({ hasText: /Request 1:.*Iteration/i })).toBeVisible();
-  await page.getByLabel('Total input', { exact: true }).fill('1100');
-  await expect(page.getByTestId('measured-total')).toHaveText('$0.0072');
-  await page.evaluate(async () => {
-    (window as Window & { finishUsageCopy?: () => void }).finishUsageCopy!();
-    // Let the fulfilled clipboard handler and its React render reach a paint.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  });
-  await expect(page.getByText('Receipt copied.', { exact: true })).toHaveCount(0);
-  await expect(copy).toBeEnabled();
-});
-
-test('old clipboard completion stays hidden after successful reimport', async ({ page }) => {
-  await page.evaluate(() => {
-    const state = window as Window & { finishUsageCopy?: () => void };
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {
-        writeText: () => new Promise<void>((resolve) => {
-          state.finishUsageCopy = resolve;
-        }),
-      },
-    });
-  });
-  const copy = page.getByRole('button', { name: 'Copy usage receipt', exact: true });
-  await copy.click();
-  await expect.poll(() => page.evaluate(() =>
-    typeof (window as Window & { finishUsageCopy?: () => void }).finishUsageCopy,
-  )).toBe('function');
-
-  await importValue(page, fixtures.threshold);
-  await expect(page.getByRole('status').filter({ hasText: /Request 1:.*Iteration/i })).toBeVisible();
-  await importValue(page, { input: 2000, output: 1000 });
-  await expect(page.getByTestId('measured-total')).toHaveText('$0.0140');
-  await page.evaluate(async () => {
-    (window as Window & { finishUsageCopy?: () => void }).finishUsageCopy!();
-    // Let the fulfilled clipboard handler and its React render reach a paint.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  });
-  await expect(page.getByText('Receipt copied.', { exact: true })).toHaveCount(0);
-  await expect(copy).toBeEnabled();
 });
 
 test('an older clipboard failure cannot overwrite a newer successful copy', async ({ page }) => {

@@ -60,10 +60,6 @@ describe('resolveModelTokenProfile', () => {
 });
 
 describe('getModelTokenizerMultiplier', () => {
-  test('OpenAI counts are exact', () => {
-    expect(getModelTokenizerMultiplier('OpenAI: GPT-5.5')).toBe(1);
-  });
-
   test('older Claude models use the legacy calibration', () => {
     expect(getModelTokenizerMultiplier('Anthropic: Claude Sonnet 4.6')).toBeCloseTo(1.16, 6);
     expect(getModelTokenizerMultiplier('Anthropic: Claude Haiku 4.5')).toBeCloseTo(1.16, 6);

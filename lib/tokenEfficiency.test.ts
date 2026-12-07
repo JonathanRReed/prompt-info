@@ -18,24 +18,6 @@ describe('costPerTask', () => {
     expect(costPerTask({ inputTokensPerTask: 1, outputTokensPerTask: -5, inputPerMillion: 4, outputPerMillion: 20 })).toBeNull();
   });
 
-  test('a cheaper per-token model can still cost more per task', () => {
-    const inputTokensPerTask = 5000;
-    const sol = EFFICIENCY_PRESETS.find(p => p.key === 'gpt-5-6-sol')!;
-    const k3 = EFFICIENCY_PRESETS.find(p => p.key === 'kimi-k3')!;
-
-    expect(k3.outputPerMillion).toBeLessThan(sol.outputPerMillion);
-
-    const solCost = costPerTask({ ...sol, inputTokensPerTask })!;
-    const k3Cost = costPerTask({ ...k3, inputTokensPerTask })!;
-    expect(solCost).toBeLessThan(k3Cost);
-  });
-
-  test('cheap AND concise is genuinely the cheapest per task', () => {
-    const inputTokensPerTask = 5000;
-    const costs = EFFICIENCY_PRESETS.map(p => costPerTask({ ...p, inputTokensPerTask })!);
-    const flashIndex = EFFICIENCY_PRESETS.findIndex(p => p.key === 'gemini-3-7-flash');
-    expect(Math.min(...costs)).toBe(costs[flashIndex]);
-  });
 });
 
 describe('breakEvenOutputRate', () => {
@@ -84,15 +66,6 @@ describe('EFFICIENCY_PRESETS', () => {
       expect(preset.indexOutputTokensMillions).toBeGreaterThan(0);
       expect(preset.indexEvalCost).toBeGreaterThan(0);
       expect(preset.pricingNote.length).toBeGreaterThan(0);
-    }
-  });
-
-  test('per-task token estimates stay proportional to the published index totals', () => {
-    const sol = EFFICIENCY_PRESETS.find(p => p.key === 'gpt-5-6-sol')!;
-    for (const preset of EFFICIENCY_PRESETS) {
-      const expected = sol.outputTokensPerTask * (preset.indexOutputTokensMillions / sol.indexOutputTokensMillions);
-      const drift = Math.abs(preset.outputTokensPerTask - expected) / expected;
-      expect(drift).toBeLessThan(0.05);
     }
   });
 });

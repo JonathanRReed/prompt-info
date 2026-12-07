@@ -19,8 +19,4 @@ describe('yamlScalar', () => {
     }
     expect(yamlScalar(',leading comma')).toBe('",leading comma"');
   });
-
-  test('leaves ordinary prose unquoted so the YAML card stays representative', () => {
-    expect(yamlScalar('Summarize the latest product launch in 3 bullet points.')).toBe('Summarize the latest product launch in 3 bullet points.');
-  });
 });

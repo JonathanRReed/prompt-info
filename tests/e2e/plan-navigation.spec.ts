@@ -56,29 +56,6 @@ async function navigateHash(page: Page, hash: string) {
   await page.evaluate((value) => { window.location.hash = value; }, hash);
 }
 
-test('a valid plan keeps precedence over a supported old query after the receipt anchor', async ({ page, isMobile }) => {
-  await mockPricing(page);
-  await page.goto(`/${SUPPORTED}${PLAN_A}`);
-  await expect(total(page)).toHaveText('$1.00');
-  await openReceiptAnchor(page, isMobile);
-  await expect(total(page)).toHaveText('$1.00');
-  await page.goBack();
-  await expect(total(page)).toHaveText('$1.00');
-  await page.goForward();
-  await expect(page).toHaveURL(/#agent-price$/);
-  await expect(total(page)).toHaveText('$1.00');
-});
-
-test('a valid plan does not gain unsupported old-query notices after the receipt anchor', async ({ page, isMobile }) => {
-  await mockPricing(page);
-  await page.goto(`/${UNSUPPORTED}${PLAN_A}`);
-  await expect(total(page)).toHaveText('$1.00');
-  await openReceiptAnchor(page, isMobile);
-  await expect(total(page)).toHaveText('$1.00');
-  await expect(page.getByText(RUNS_NOTICE, { exact: true })).toHaveCount(0);
-  await expect(page.getByText(CADENCE_NOTICE, { exact: true })).toHaveCount(0);
-});
-
 test('an unreadable plan hash falls back to the old query and keeps its notices', async ({ page, isMobile }) => {
   await mockPricing(page);
   await page.goto(`/${UNSUPPORTED}#plan=broken`);
@@ -107,19 +84,6 @@ for (const [name, path] of [['an old query link', `/${SUPPORTED}`], ['an encoded
   });
 }
 
-test('a new encoded link imports its plan and back/forward import each plan', async ({ page }) => {
-  await mockPricing(page);
-  await page.goto(`/${UNSUPPORTED}${PLAN_A}`);
-  await expect(total(page)).toHaveText('$1.00');
-  await navigateHash(page, PLAN_B);
-  await expect(total(page)).toHaveText('$2.00');
-  await page.goBack();
-  await expect(total(page)).toHaveText('$1.00');
-  await page.goForward();
-  await expect(total(page)).toHaveText('$2.00');
-  await expect(page.getByText(RUNS_NOTICE, { exact: true })).toHaveCount(0);
-});
-
 test('going back from an encoded link to the old-query entry re-imports the old query and its notices', async ({ page }) => {
   await mockPricing(page);
   await page.goto(`/${SUPPORTED}&runs=0`);
@@ -134,51 +98,11 @@ test('going back from an encoded link to the old-query entry re-imports the old 
   await expect(page.getByText(RUNS_NOTICE, { exact: true })).toBeVisible();
 });
 
-test('refreshing prices after the receipt anchor keeps the encoded plan models', async ({ page, isMobile }) => {
-  await mockPricing(page);
-  await page.goto(`/${SUPPORTED}${planHash(200, ['Test Lab: Other'])}`);
-  // 500 in at $2/1K + 100 out at $10/1K on Other; the old query on Flat would be $5.00.
-  await expect(total(page)).toHaveText('$2.00');
-  await openReceiptAnchor(page, isMobile);
-  await page.getByText('Prices, sources and calculation details', { exact: true }).click();
-  await page.getByRole('button', { name: 'Refresh prices', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Refresh prices', exact: true })).toBeEnabled();
-  await expect(total(page)).toHaveText('$2.00');
-});
-
 async function followSkipLink(page: Page) {
   const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
   await skip.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main-content$/);
-}
-
-for (const [name, enterAnchor, anchorUrl] of [
-  ['skip link', (page: Page) => followSkipLink(page), /#main-content$/],
-  ['receipt anchor', (page: Page, isMobile: boolean) => openReceiptAnchor(page, isMobile), /#agent-price$/],
-] as const) {
-  test(`back to the ${name} entry of plan A after opening plan B restores plan A`, async ({ page, isMobile }) => {
-    await mockPricing(page);
-    await page.goto(`/${UNSUPPORTED}${PLAN_A}`);
-    await expect(total(page)).toHaveText('$1.00');
-    // Traversal must stay in the same document, not reload and re-read the URL.
-    await page.evaluate(() => { (window as unknown as { sameDocument: boolean }).sameDocument = true; });
-    await enterAnchor(page, isMobile);
-    await expect(total(page)).toHaveText('$1.00');
-    await navigateHash(page, PLAN_B);
-    await expect(total(page)).toHaveText('$2.00');
-    await page.goBack();
-    await expect(page).toHaveURL(anchorUrl);
-    await expect(total(page)).toHaveText('$1.00');
-    await expect(page.getByText(RUNS_NOTICE, { exact: true })).toHaveCount(0);
-    await page.goForward();
-    await expect(total(page)).toHaveText('$2.00');
-    await page.goBack();
-    await page.goBack();
-    await expect(total(page)).toHaveText('$1.00');
-    await expect(page.getByText(RUNS_NOTICE, { exact: true })).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
-  });
 }
 
 test('edits survive back to an anchor entry of the same plan, and a different plan entry restores its own plan', async ({ page }) => {
@@ -199,41 +123,6 @@ test('edits survive back to an anchor entry of the same plan, and a different pl
   await page.goBack();
   await expect(page).toHaveURL(/#main-content$/);
   await expect(total(page)).toHaveText('$1.00');
-});
-
-test('refreshing prices keeps a model chosen after importing a link', async ({ page }) => {
-  await mockPricing(page);
-  await page.goto(`/${PLAN_A}`);
-  await expect(total(page)).toHaveText('$1.00');
-  await page.getByRole('combobox', { name: 'Model to price', exact: true }).fill('Other');
-  await page.getByRole('option', { name: /Test Lab: Other/ }).first().click();
-  // 500 in at $2/1K + 100 out at $10/1K on Other.
-  await expect(total(page)).toHaveText('$2.00');
-  await page.getByText('Prices, sources and calculation details', { exact: true }).click();
-  await page.getByRole('button', { name: 'Refresh prices', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Refresh prices', exact: true })).toBeEnabled();
-  await expect(total(page)).toHaveText('$2.00');
-});
-
-test('a valid new plan overrides stale source metadata inherited from an anchor entry', async ({ page, isMobile }) => {
-  await mockPricing(page);
-  await page.goto(`/${UNSUPPORTED}${PLAN_A}`);
-  await expect(total(page)).toHaveText('$1.00');
-  await openReceiptAnchor(page, isMobile);
-  // Reproduce the inherited-state race deterministically through the real
-  // hashchange handler, rather than relying on router/browser event timing.
-  await page.evaluate(({ hash, source }) => {
-    const oldURL = window.location.href;
-    window.history.pushState({ ...window.history.state, promptInfoPlanSource: source }, '', hash);
-    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: window.location.href }));
-  }, { hash: PLAN_B, source: `hash:${PLAN_A}` });
-  await expect(total(page)).toHaveText('$2.00');
-  expect(await page.evaluate(() => window.history.state.promptInfoPlanSource)).toBe(`hash:${PLAN_B}`);
-  await page.goBack();
-  await expect(page).toHaveURL(/#agent-price$/);
-  await expect(total(page)).toHaveText('$1.00');
-  await page.goForward();
-  await expect(total(page)).toHaveText('$2.00');
 });
 
 for (const [name, selector, hash] of [

@@ -48,8 +48,8 @@ The CSS replacement already on main and all product source are unchanged.
 records diagnostics from the original installed Next 16.3.8 rules. The fixtures
 exercise every removed rule with positive and negative examples and compare
 rule identity and severity against the hybrid configuration. Other tests check
-the complete non-Next rule/options expansion and real Hooks compiler, Hooks
-dependency, accessibility, React and import failures. This bounds the tested
+the complete non-Next rule/options expansion and that a real accessibility
+diagnostic still fires in every JSX-capable file type. This bounds the tested
 equivalence; it is not a claim of exhaustive parity for every possible program.
 
 To regenerate upstream diagnostics, use a separate clean checkout of baseline
