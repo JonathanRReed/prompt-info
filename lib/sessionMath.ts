@@ -255,7 +255,6 @@ export function simulateSessionRunCost({
   const tiers = usableTiers(rateTiers);
   const baseRates = { input: inputRatePer1k, output: outputRatePer1k, cacheRead: inputCacheReadRatePer1k, cacheWrite: inputCacheWriteRatePer1k };
 
-  // Baseline: simple multiplication
   if (mode === 'baseline') {
     const totalInputTokens = safePromptTokens * safeTurns;
     const totalOutputTokens = safeReferenceOutputTokens * safeTurns;
