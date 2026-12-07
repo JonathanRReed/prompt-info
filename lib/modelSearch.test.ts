@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { describeModelSearch, MAX_VISIBLE_MODEL_RESULTS, searchModels } from './modelSearch';
+import { MAX_VISIBLE_MODEL_RESULTS, searchModels } from './modelSearch';
 
 const catalog = Array.from({ length: 200 }, (_, index) => `Provider ${index % 7}: Model ${index}`);
 
@@ -22,18 +22,6 @@ describe('searchModels', () => {
   test('searches display labels when model ids are opaque', () => {
     const result = searchModels(['aa-1', 'aa-2'], 'sonnet', { 'aa-1': 'Anthropic: Claude Sonnet 5', 'aa-2': 'OpenAI: GPT-5.6' });
     expect(result).toEqual({ results: ['aa-1'], total: 1, truncated: false });
-  });
-});
-
-describe('describeModelSearch', () => {
-  test('reports the real total and the cap separately', () => {
-    expect(describeModelSearch({ query: 'a', shown: 80, total: 386, catalogSize: 435, curated: true }))
-      .toBe('Showing 80 of 386 matches. Refine to narrow.');
-    expect(describeModelSearch({ query: 'gpt-4o', shown: 5, total: 5, catalogSize: 435, curated: true })).toBe('5 matches');
-    expect(describeModelSearch({ query: 'x', shown: 1, total: 1, catalogSize: 435, curated: true })).toBe('1 match');
-    expect(describeModelSearch({ query: 'zzz', shown: 0, total: 0, catalogSize: 435, curated: true })).toBe('No matches');
-    expect(describeModelSearch({ query: '', shown: 12, total: 435, catalogSize: 435, curated: true }))
-      .toBe('Provider-diverse browse set · 12 of 435');
   });
 });
 

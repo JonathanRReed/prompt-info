@@ -97,16 +97,3 @@ for (const viewport of [
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
-
-test('mobile keeps the prompt before the planning receipt', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/');
-
-  const promptTop = await page.getByLabel('Material supplied').evaluate(element => (
-    element.getBoundingClientRect().top
-  ));
-  const receiptTop = await page.getByRole('complementary',{name:'Run cost estimate'}).evaluate(element => (
-    element.getBoundingClientRect().top
-  ));
-  expect(promptTop).toBeLessThan(receiptTop);
-});

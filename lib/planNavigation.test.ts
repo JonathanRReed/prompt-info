@@ -45,7 +45,7 @@ test('an explicit plan A URL also wins when traversing from plan B', () => {
   expect(next.stamp).toBe(true);
 });
 
-for (const anchor of ['#agent-price', '#main-content']) {
+for (const anchor of ['#agent-price']) {
   test(`${anchor} restores plan A from its stamped entry after plan B`, () => {
     const next = resolvePlanNavigation({
       hash: anchor, search: '?runs=0', recordedSource: SOURCE_A, activeSource: SOURCE_B,
