@@ -1,8 +1,7 @@
 'use client';
-import { useEffect, useMemo, useState, useId, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useId, useRef } from 'react';
 import { usePromptScenario } from '../../components/ScenarioProvider';
 import ModelSelect from '../../components/ModelSelect';
-import MeasuredUsage from './measured-usage';
 import { SourceStatus } from '../../components/workbench/SourceStatus';
 import { formatUsd } from '../../components/charts/chartFormat';
 import {
@@ -39,6 +38,8 @@ import { TASK_PRESETS, type TaskPreset } from '../../lib/taskPresets';
 import { clampPrompt } from '../../lib/promptLimits';
 import { resolvePlanNavigation } from '../../lib/planNavigation';
 import { followPlanAnchor } from '../../lib/planAnchorNavigation';
+
+const MeasuredUsage = lazy(() => import('./measured-usage'));
 
 type WorkMode = 'chat' | 'agent';
 const presetPlan = (preset: TaskPreset): AgentPlan => ({
@@ -129,6 +130,7 @@ export default function AgentPlannerClient() {
     persisted?.planner ? 'custom' : 'quick',
   );
   const [usageMode, setUsageMode] = useState<'plan' | 'measured'>('plan');
+  const [hasOpenedMeasuredUsage, setHasOpenedMeasuredUsage] = useState(false);
   const savedModes = useRef<Record<WorkMode, AgentPlan>>({
     chat: CHAT_INITIAL,
     agent: AGENT_INITIAL,
@@ -756,7 +758,10 @@ export default function AgentPlannerClient() {
         <button
           type="button"
           aria-pressed={usageMode === 'measured'}
-          onClick={() => setUsageMode('measured')}
+          onClick={() => {
+            setHasOpenedMeasuredUsage(true);
+            setUsageMode('measured');
+          }}
         >
           Use actual token usage
         </button>
@@ -774,7 +779,11 @@ export default function AgentPlannerClient() {
             </button>
           </p>
         )}
-        <MeasuredUsage catalog={catalog} initialModel={primary?.name ?? ''} />
+        {hasOpenedMeasuredUsage && (
+          <Suspense fallback={<p role="status">Loading usage calculator…</p>}>
+            <MeasuredUsage catalog={catalog} initialModel={primary?.name ?? ''} />
+          </Suspense>
+        )}
       </div>
       <div hidden={usageMode !== 'plan'}>
         <div className="agent-workbench">

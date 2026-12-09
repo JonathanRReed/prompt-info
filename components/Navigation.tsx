@@ -66,6 +66,7 @@ export default function Navigation() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className="eco-nav-link"
               aria-current={isActive ? 'page' : undefined}
             >
@@ -123,6 +124,7 @@ export default function Navigation() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => closeMenu(false)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`grid min-h-16 content-center gap-1 bg-rose-base px-5 py-4 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-love motion-reduce:transition-none ${
