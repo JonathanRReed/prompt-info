@@ -5,7 +5,7 @@
   "description": "Prompt Info - LLM token counter and cost calculator.",
   "author": "Jonathan R. Reed",
   "license": "SEE LICENSE IN LICENSE",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack && node scripts/paint-first-hydration.mjs out && node --test tests/seo-export.node.mjs tests/paint-first-export.node.mjs",
@@ -34,7 +34,7 @@
     "@eslint-community/eslint-utils": "4.10.1",
     "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "4.3.3",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "@types/node": "22.20.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
