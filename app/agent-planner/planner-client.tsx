@@ -70,6 +70,12 @@ function Field({
   step?: number;
 }) {
   const id = useId();
+  const wholeOnly = Number.isInteger(step);
+  const invalid =
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max ||
+    (wholeOnly && !Number.isInteger(value));
   return (
     <div className="agent-field">
       <label htmlFor={id}>{displayLabel ?? label}</label>
@@ -78,14 +84,22 @@ function Field({
         step={step}
         id={id}
         type="number"
+        inputMode={wholeOnly ? 'numeric' : 'decimal'}
         min={min}
         max={max}
         value={Number.isFinite(value) ? value : ''}
         onChange={(event) =>
           onChange(event.target.value === '' ? NaN : Number(event.target.value))
         }
-        aria-describedby={`${id}-hint`}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error ${id}-hint` : `${id}-hint`}
       />
+      {invalid && (
+        <small className="agent-field-error" id={`${id}-error`}>
+          Enter {wholeOnly ? 'a whole number' : 'a number'} from{' '}
+          {min.toLocaleString()} to {max.toLocaleString()}.
+        </small>
+      )}
       <small id={`${id}-hint`}>{hint}</small>
     </div>
   );
@@ -135,12 +149,17 @@ export default function AgentPlannerClient() {
     chat: CHAT_INITIAL,
     agent: AGENT_INITIAL,
   });
+  const savedPresets = useRef<Record<WorkMode, string>>({
+    chat: 'quick',
+    agent: TASK_PRESETS[3].id,
+  });
   function changeMode(next: WorkMode) {
     if (next === mode) return;
     savedModes.current[mode] = { ...plan };
+    savedPresets.current[mode] = presetId;
     setPlan({ ...savedModes.current[next] });
     setMode(next);
-    setPresetId('custom');
+    setPresetId(savedPresets.current[next]);
   }
   const [catalog, setCatalog] = useState<PricingCatalogResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -579,6 +598,81 @@ export default function AgentPlannerClient() {
           : []),
       ]
     : [];
+  const whiskerMax = Math.max(
+    0,
+    ...estimates.flatMap((row) =>
+      [row.low.totalCost, row.expected.totalCost, row.high.totalCost].filter(
+        (value): value is number =>
+          typeof value === 'number' && Number.isFinite(value),
+      ),
+    ),
+  );
+  const alternatives = estimates
+    .filter(
+      (row) =>
+        row.name !== primary?.name &&
+        row.expected.feasible &&
+        typeof row.expected.totalCost === 'number' &&
+        Number.isFinite(row.expected.totalCost),
+    )
+    .map((row) => ({ name: row.name, cost: row.expected.totalCost as number }))
+    .sort((a, b) => a.cost - b.cost)
+    .slice(0, 3);
+  const alternativesMax = Math.max(cost, ...alternatives.map((row) => row.cost), 0) || 1;
+  const anatomyTotal = ready
+    ? breakdown.reduce((sum, part) => sum + Math.max(0, part.value), 0)
+    : 0;
+  const gaugeMax = Math.max(0, ...scenarioCosts);
+  const gauge =
+    ready && scenarioCosts.length === 3 && gaugeMax > 0
+      ? {
+          low: (Math.min(...scenarioCosts) / gaugeMax) * 100,
+          mid: (scenarioCosts[1] / gaugeMax) * 100,
+          high: 100,
+          max: formatUsd(gaugeMax),
+        }
+      : null;
+  const receiptNumber = useMemo(() => {
+    let hash = 2166136261;
+    for (const char of `${primary?.name ?? ''}|${JSON.stringify(sharedState)}`) {
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    }
+    return String((hash >>> 0) % 1000000).padStart(6, '0');
+  }, [primary?.name, sharedState]);
+  const [receiptInView, setReceiptInView] = useState(false);
+  useEffect(() => {
+    const target = document.querySelector('#agent-price .planner-ticket');
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setReceiptInView(entry.isIntersecting),
+      { threshold: 0.35 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [usageMode]);
+  const rangeRef = useRef<HTMLOutputElement>(null);
+  const previousRange = useRef<string | null>(null);
+  useEffect(() => {
+    const element = rangeRef.current;
+    const before = previousRange.current;
+    previousRange.current = ready ? `${primary?.name}|${scenarioCosts.join()}` : null;
+    if (
+      !element ||
+      !ready ||
+      before === null ||
+      before === previousRange.current ||
+      typeof element.animate !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    element.animate(
+      [
+        { backgroundColor: 'rgba(227, 173, 85, 0.55)' },
+        { backgroundColor: 'rgba(227, 173, 85, 0)' },
+      ],
+      { duration: 700, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+  });
   useEffect(() => {
     if (!primary || !ready || (recurring && !validRuns) || (!recurring && !validBatch) || (budgetEnabled && !validBudget)) return;
     setScenario({
@@ -696,6 +790,11 @@ export default function AgentPlannerClient() {
         `${part.name}: ${ready ? formatUsd(part.value) : 'Unavailable'}`,
     ),
     workloadLabel,
+    ...(ready
+      ? alternatives.map(
+          (row) => `Same plan on ${row.name}: ${formatUsd(row.cost)}`,
+        )
+      : []),
     ...(volume.kind !== 'single' ? [volume.line] : []),
     'Editable workload scenarios, not guaranteed bounds. API model usage only.',
   ].join('\n');
@@ -735,24 +834,37 @@ export default function AgentPlannerClient() {
       );
     }
   }
-  function selectPanel(index: number) {
+  function selectPanel(index: number, moveFocus = false) {
     setPanel(index);
-    document
-      .getElementById(`planner-tab-${index}`)
-      ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const tab = document.getElementById(`planner-tab-${index}`);
+    tab?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (moveFocus) tab?.focus({ preventScroll: true });
   }
 
   return (
     <div className="agent-planner">
       <header className="planner-heading">
         <div>
-          <h1>What will your AI task cost?</h1>
+          <ul className="planner-eyebrow" aria-label="About this calculator">
+            <li>Free, no account</li>
+            <li>Sourced, dated prices</li>
+            <li>Receipts you can share</li>
+          </ul>
+          <h1>
+            What will your AI task <em>cost</em>?
+          </h1>
           <p>
             Set up a chat or an agent run. Compare the estimate before you
             build.
           </p>
         </div>
-        <span className="planner-private">Calculated on your device</span>
+        <span className="planner-private">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          Calculated on your device
+        </span>
       </header>
       <div
         className="planner-segment"
@@ -803,6 +915,7 @@ export default function AgentPlannerClient() {
               <label htmlFor="agent-primary">Model to price</label>
               <ModelSelect
                 id="agent-primary"
+                shortcut="/"
                 value={primary?.name}
                 models={models}
                 pricing={catalog?.data}
@@ -814,8 +927,21 @@ export default function AgentPlannerClient() {
                   );
                 }}
               />
+              {!catalog && (
+                <p className="planner-rate-source" aria-hidden="true">
+                  <span className="freshness-dot" />
+                  <span className="ms-skeleton">
+                    OpenRouter API price catalog · live · 1/1/2026
+                  </span>
+                </p>
+              )}
               {catalog && (
                 <p className="planner-rate-source">
+                  <span
+                    className="freshness-dot"
+                    data-freshness={catalog.freshness}
+                    aria-hidden="true"
+                  />
                   <a href={catalog.sourceUrl}>
                     {catalog.source === 'openrouter-live'
                       ? 'OpenRouter API price catalog'
@@ -860,6 +986,9 @@ export default function AgentPlannerClient() {
                       }
                     }}
                   >
+                    <span className="planner-tab-index" aria-hidden="true">
+                      {index + 1}
+                    </span>
                     {name}
                   </button>
                 ))}
@@ -1040,7 +1169,7 @@ export default function AgentPlannerClient() {
                 <button
                   className="planner-next"
                   type="button"
-                  onClick={() => selectPanel(1)}
+                  onClick={() => selectPanel(1, true)}
                 >
                   Adjust answer and thinking →
                 </button>
@@ -1210,7 +1339,7 @@ export default function AgentPlannerClient() {
                 <button
                   className="planner-next"
                   type="button"
-                  onClick={() => selectPanel(2)}
+                  onClick={() => selectPanel(2, true)}
                 >
                   Adjust how the task runs →
                 </button>
@@ -1429,7 +1558,7 @@ export default function AgentPlannerClient() {
                 <button
                   className="planner-next"
                   type="button"
-                  onClick={() => selectPanel(3)}
+                  onClick={() => selectPanel(3, true)}
                 >
                   Compare model costs →
                 </button>
@@ -1478,6 +1607,13 @@ export default function AgentPlannerClient() {
                               rest,
                               active === name ? (rest[0] ?? '') : active,
                             );
+                            requestAnimationFrame(() =>
+                              document
+                                .querySelector<HTMLButtonElement>(
+                                  '.agent-comparison .planner-panel-title + .planner-button',
+                                )
+                                ?.focus(),
+                            );
                           }}
                         >
                           Remove
@@ -1508,9 +1644,12 @@ export default function AgentPlannerClient() {
                     selected.length >= MAX_SELECTED_MODELS || models.length <= selected.length
                   }
                   onClick={() => {
-                    const next = models.find(
-                      (name) => !selected.includes(name),
-                    );
+                    const next =
+                      (catalog
+                        ? chooseDefaultModels(models, catalog.data, 12)
+                        : []
+                      ).find((name) => !selected.includes(name)) ??
+                      models.find((name) => !selected.includes(name));
                     if (next) editSelection([...selected, next], active);
                   }}
                 >
@@ -1556,6 +1695,26 @@ export default function AgentPlannerClient() {
                             <small>
                               Central: {formatUsd(row.expected.totalCost)}
                             </small>
+                            {whiskerMax > 0 &&
+                              row.low.totalCost !== null &&
+                              row.high.totalCost !== null &&
+                              row.expected.totalCost !== null && (
+                                <span className="range-whisker" aria-hidden="true">
+                                  <span
+                                    className="range-whisker-span"
+                                    style={{
+                                      left: `${(Math.min(row.low.totalCost, row.high.totalCost) / whiskerMax) * 100}%`,
+                                      width: `${(Math.abs(row.high.totalCost - row.low.totalCost) / whiskerMax) * 100}%`,
+                                    }}
+                                  />
+                                  <span
+                                    className="range-whisker-mid"
+                                    style={{
+                                      left: `${(row.expected.totalCost / whiskerMax) * 100}%`,
+                                    }}
+                                  />
+                                </span>
+                              )}
                           </td>
                           {recurring && (
                             <td>
@@ -1568,7 +1727,9 @@ export default function AgentPlannerClient() {
                             </td>
                           )}
                           <td>
-                            {!row.expected.feasible
+                            {row.expected.totalCost === null
+                              ? 'Check inputs'
+                              : !row.expected.feasible
                               ? 'Base does not fit'
                               : !row.high.feasible
                                 ? 'High does not fit'
@@ -1693,6 +1854,21 @@ export default function AgentPlannerClient() {
             className="planner-receipt-column"
             aria-label="Run cost estimate"
           >
+            <div className="ticket-register" aria-hidden="true">
+              <span
+                className="ticket-led"
+                data-freshness={catalog?.freshness ?? 'loading'}
+                data-busy={loading || counting ? 'true' : 'false'}
+              >
+                {!catalog
+                  ? 'Fetching prices'
+                  : catalog.freshness === 'live'
+                    ? 'Live prices'
+                    : 'Dated prices'}
+              </span>
+              <span>No. {receiptNumber}</span>
+            </div>
+            <div className="ticket-feed">
             <div className="planner-ticket">
               <div className="ticket-brand">
                 <strong>Prompt Info</strong>
@@ -1710,9 +1886,34 @@ export default function AgentPlannerClient() {
                   Estimated range per{' '}
                   {mode === 'chat' ? 'conversation' : 'task'}
                 </span>
-                <output data-testid="agent-run-range" aria-live="polite">
+                <output
+                  data-testid="agent-run-range"
+                  aria-live="polite"
+                  ref={rangeRef}
+                >
                   {rangeLabel}
                 </output>
+                {gauge && (
+                  <div aria-hidden="true">
+                    <div className="ticket-gauge">
+                      <span
+                        className="ticket-gauge-span"
+                        style={{
+                          left: `${gauge.low}%`,
+                          width: `${Math.max(gauge.high - gauge.low, 1)}%`,
+                        }}
+                      />
+                      <span
+                        className="ticket-gauge-mid"
+                        style={{ left: `${gauge.mid}%` }}
+                      />
+                    </div>
+                    <div className="ticket-gauge-labels">
+                      <span>$0</span>
+                      <span>{gauge.max}</span>
+                    </div>
+                  </div>
+                )}
                 <p>
                   Central estimate:{' '}
                   <strong data-testid="agent-run-total">
@@ -1730,13 +1931,52 @@ export default function AgentPlannerClient() {
                 generated tokens, including thinking.
               </p>
               <dl className="ticket-items">
-                {breakdown.map((part) => (
+                {anatomyTotal > 0 && (
+                  <div className="ticket-anatomy" aria-hidden="true">
+                    {breakdown.map((part, index) => (
+                      <span
+                        key={part.name}
+                        data-part={index}
+                        style={{ flexGrow: part.value / anatomyTotal }}
+                      />
+                    ))}
+                  </div>
+                )}
+                {breakdown.map((part, index) => (
                   <div key={part.name}>
-                    <dt>{part.name}</dt>
+                    <dt>
+                      <span
+                        className="ticket-swatch"
+                        data-part={index}
+                        aria-hidden="true"
+                      />
+                      {part.name}
+                    </dt>
                     <dd>{ready ? formatUsd(part.value) : '—'}</dd>
                   </div>
                 ))}
               </dl>
+              {ready && alternatives.length > 0 && (
+                <div className="ticket-compare">
+                  <span>Other models, same plan</span>
+                  <ul>
+                    {alternatives.map((row) => (
+                      <li key={row.name}>
+                        <span className="ticket-compare-name">{row.name}</span>
+                        <span
+                          className="ticket-compare-bar"
+                          aria-hidden="true"
+                          style={{
+                            width: `${Math.max(4, (row.cost / alternativesMax) * 100)}%`,
+                          }}
+                          data-cheaper={row.cost < cost ? 'true' : undefined}
+                        />
+                        <strong>{formatUsd(row.cost)}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {volume.kind === 'batch' && (
                 <div className="ticket-monthly ticket-batch">
                   <span>{volume.label}</span>
@@ -1781,9 +2021,10 @@ export default function AgentPlannerClient() {
               <div className="ticket-barcode" aria-hidden="true" />
               <p className="ticket-footer">API usage only · No charges made</p>
             </div>
+            </div>
             <div className="planner-receipt-actions">
               <button
-                className="planner-button"
+                className="planner-button planner-button-primary"
                 type="button"
                 onClick={copyReceipt}
                 disabled={!canExport}
@@ -1859,7 +2100,10 @@ export default function AgentPlannerClient() {
                   limits. Check the comparison before using it as a budget.
                 </p>
               )}
-            {primary && !counting && !primary.expected.feasible && (
+            {primary &&
+              !counting &&
+              !primary.expected.feasible &&
+              primary.expected.totalCost !== null && (
               <strong className="agent-warning">
                 This plan does not fit this model. The figures are illustrative.
               </strong>
@@ -1869,12 +2113,15 @@ export default function AgentPlannerClient() {
             </p>
           </aside>
         </div>
-        <div className="agent-mobile-total">
+        <div
+          className="agent-mobile-total"
+          data-hidden={receiptInView ? 'true' : undefined}
+        >
           <a href="#agent-price">
             {rangeLabel}
             <span>View receipt</span>
           </a>
-          <button type="button" onClick={() => selectPanel(3)}>
+          <button type="button" onClick={() => selectPanel(3, true)}>
             Compare
           </button>
         </div>

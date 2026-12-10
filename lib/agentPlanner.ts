@@ -146,7 +146,7 @@ function estimateAgentChunk(
     plan.cacheHitPct > 100
   )
     return invalid(
-      'Enter valid token counts, 1–200 steps and a cache-hit percentage from 0 to 100.',
+      'Enter whole, non-negative token counts and a cache-hit percentage from 0 to 100.',
     );
   if (
     plan.retries !== undefined &&
@@ -393,7 +393,7 @@ export function estimateAgentRun(
     );
   if (every === undefined && plan.steps > 200 && plan.keepHistory)
     return fail(
-      'For more than 200 responses, configure periodic context summaries so retained history remains bounded.',
+      'For more than 200 responses that keep history, configure periodic context summaries in Agent mode, or turn off retained history, so the context stays bounded.',
     );
   let result: AgentEstimate;
   if (!plan.keepHistory && plan.steps > 200) {

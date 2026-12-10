@@ -14,7 +14,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { href: '/', label: 'Cost calculator', shortLabel: 'Calculator', description: 'Estimate request, session, and recurring AI costs' },
   { href: '/format-comparison/', label: 'Format comparison', shortLabel: 'Formats', description: 'Compare TOON, JSON, YAML, XML, and CSV' },
-  { href: '/token-efficiency/', label: 'Output tradeoffs', shortLabel: 'Output costs', description: 'Combine token rates with measured output length' },
+  { href: '/token-efficiency/', label: 'Output tradeoffs', shortLabel: 'Tradeoffs', description: 'Combine token rates with measured output length' },
   { href: '/about/', label: 'About', shortLabel: 'About', description: 'What this utility does' },
   { href: '/contact/', label: 'Contact', shortLabel: 'Contact', description: 'Contact Hello.World Consulting' },
 ];
@@ -102,10 +102,10 @@ export default function Navigation() {
         onClick={event => {
           if (event.target === event.currentTarget) closeMenu();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-md border border-rose-highlightMed bg-rose-base p-0 text-rose-text backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:hidden"
+        className="pi-menu sm:hidden"
       >
-        <div className="flex items-center justify-between border-b border-rose-highlightMed p-3">
-          <span className="text-sm font-semibold">Menu</span>
+        <div className="pi-menu-head">
+          <span>Menu</span>
           <button
             type="button"
             onClick={() => closeMenu()}
@@ -117,7 +117,7 @@ export default function Navigation() {
             </svg>
           </button>
         </div>
-        <nav className="grid gap-px bg-rose-highlightMed" aria-label="Mobile primary navigation">
+        <nav className="pi-menu-list" aria-label="Mobile primary navigation">
           {navItems.map(item => {
             const isActive = normalizedPathname === normalizePath(item.href);
             return (
@@ -127,12 +127,10 @@ export default function Navigation() {
                 prefetch={false}
                 onClick={() => closeMenu(false)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`grid min-h-16 content-center gap-1 bg-rose-base px-5 py-4 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-love motion-reduce:transition-none ${
-                  isActive ? 'shadow-[inset_3px_0_0_var(--signal)]' : 'hover:bg-rose-overlay'
-                }`}
+                className="pi-menu-link"
               >
-                <span className="text-base font-semibold">{item.label}</span>
-                <span className="text-sm text-rose-muted">{item.description}</span>
+                <span>{item.label}</span>
+                <small>{item.description}</small>
               </Link>
             );
           })}

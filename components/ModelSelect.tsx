@@ -14,6 +14,8 @@ type ModelSelectProps = {
   pricing?: PricingMap | null;
   autoSelect?: boolean;
   modelLabels?: Record<string, string>;
+  /** A single key that focuses this picker from anywhere on the page. */
+  shortcut?: string;
 };
 
 function formatRate(ratePerThousand: number | undefined) {
@@ -30,7 +32,12 @@ function formatContext(tokens: number | undefined) {
   return `${tokens.toLocaleString()} context`;
 }
 
-function ModelSelect({ onChange, value, id, models: externalModels, loading: externalLoading, pricing, autoSelect = true, modelLabels }: ModelSelectProps) {
+function monogram(name: string) {
+  const provider = name.includes(':') ? name.slice(0, name.indexOf(':')) : name;
+  return provider.trim().charAt(0).toUpperCase() || '?';
+}
+
+function ModelSelect({ onChange, value, id, models: externalModels, loading: externalLoading, pricing, autoSelect = true, modelLabels, shortcut }: ModelSelectProps) {
   const generatedId = useId();
   const inputId = id ?? `model-select-${generatedId}`;
   const listboxId = `${inputId}-listbox`;
@@ -106,6 +113,13 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
     setActiveIndex(0);
   }, [query, optionList]);
 
+  // Reopening an empty search starts on the current choice, so Enter keeps it.
+  useEffect(() => {
+    if (!isOpen || query) return;
+    const current = filteredModels.indexOf(selectedModel);
+    if (current > 0) setActiveIndex(current);
+  }, [isOpen, query, filteredModels, selectedModel]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -129,6 +143,21 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
     if (isOpen) listRef.current?.querySelector(`[id="${inputId}-option-${activeIndex}"]`)?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, inputId, isOpen]);
 
+  useEffect(() => {
+    if (!shortcut) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== shortcut || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const input = inputRef.current;
+      if (!input || input.offsetParent === null) return;
+      event.preventDefault();
+      input.focus();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcut]);
+
   function selectModel(model: string) {
     onChange(model);
     setQuery('');
@@ -138,19 +167,34 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
 
   if (isLoading) {
     return (
-      <div className="flex h-12 w-full items-center border border-rose-highlightMed bg-rose-surface px-4 py-3" role="status" aria-live="polite">
-        <span className="font-mono text-xs  text-rose-subtle">Loading models</span>
+      <div className="model-picker">
+        <div className="ms-field ms-loading" role="status" aria-live="polite">
+          <span>Loading models</span>
+        </div>
+        <div className="ms-meta" aria-hidden="true">
+          <span className="ms-skeleton">Selected: Provider: Model name</span>
+          <span className="ms-skeleton">Provider-diverse browse set · 12 of 400</span>
+        </div>
+        <div className="ms-rates" aria-hidden="true">
+          <span className="ms-skeleton">$0.00/M in</span>
+          <span className="ms-skeleton">$0.00/M out</span>
+          <span className="ms-skeleton">1.00M context</span>
+        </div>
       </div>
     );
   }
 
   if (!optionList.length) {
-    return <div className="border border-rose-love bg-rose-base p-3 text-sm text-signal-text">No models available. Check the pricing data source.</div>;
+    return <div className="ms-empty-catalog">No models available. Check the pricing data source.</div>;
   }
 
   return (
     <div ref={containerRef} className="model-picker relative">
-      <div className="grid gap-px bg-rose-highlightMed border border-rose-highlightMed grid-cols-[minmax(0,1fr)_auto]">
+      <div className="ms-field" data-open={isOpen ? 'true' : 'false'}>
+        <svg className="ms-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
         <input
           ref={inputRef}
           id={inputId}
@@ -165,7 +209,13 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
             setQuery(event.target.value);
             setIsOpen(true);
           }}
-          onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
+          onBlur={event => {
+            if (containerRef.current?.contains(event.relatedTarget as Node | null)) return;
+            setQuery('');
+            setIsOpen(false);
+          }}
+          aria-describedby={`${inputId}-selected`}
           onKeyDown={event => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
@@ -192,8 +242,10 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
             }
           }}
           placeholder="Search models"
-          className="min-h-12 w-full bg-rose-surface px-4 py-3 font-mono text-sm text-rose-text placeholder:text-rose-muted transition duration-200 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-rose-love motion-reduce:transition-none"
+          aria-keyshortcuts={shortcut}
+          className="ms-input"
         />
+        {shortcut && !query && <kbd className="ms-kbd" aria-hidden="true">{shortcut}</kbd>}
         <button
           type="button"
           onClick={() => {
@@ -205,19 +257,19 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
               setIsOpen(true);
             }
           }}
-          className="min-h-12 bg-rose-base px-4 text-xs font-medium text-rose-subtle transition duration-200 hover:bg-rose-overlay hover:text-rose-text focus:outline-none focus:ring-2 focus:ring-inset focus:ring-rose-love motion-reduce:transition-none"
+          className="ms-browse"
           aria-label={isOpen ? 'Close model results' : 'Open model results'}
         >
           {isOpen ? 'Close' : 'Browse'}
         </button>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-muted">
-        <span>Selected: <span className="text-rose-text">{label(selectedModel || (autoSelect ? optionList[0] : "Custom inputs"))}</span></span>
+      <div className="ms-meta">
+        <span id={`${inputId}-selected`}>Selected: <span className="ms-selected">{label(selectedModel || (autoSelect ? optionList[0] : "Custom inputs"))}</span></span>
         <span data-testid="model-search-status" aria-live="polite">{describeModelSearch({ query, shown: filteredModels.length, total: totalMatches, catalogSize: optionList.length, curated: Boolean(pricing) })}</span>
       </div>
       {selectedEntry && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-rose-muted">
+        <div className="ms-rates">
           <span>{formatRate(selectedEntry.pricing.input)} in</span>
           <span>{formatRate(selectedEntry.pricing.output)} out</span>
           <span>{formatContext(selectedEntry.contextWindowTokens)}</span>
@@ -230,10 +282,10 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
           id={listboxId}
           role="listbox"
           aria-label="Model search results"
-          className="mt-3 max-h-72 overflow-y-auto overscroll-contain border border-rose-highlightMed bg-rose-base"
+          className="ms-list"
         >
           {filteredModels.length === 0 ? (
-            <div className="p-4 text-sm text-rose-muted">
+            <div className="ms-none">
               No matching models. Try a shorter search.
               {pricing ? ' Free and unpriced variants are left out because they cannot be costed.' : ''}
             </div>
@@ -253,21 +305,21 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
                   onMouseDown={event => event.preventDefault()}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => selectModel(model)}
-                  className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-rose-highlightMed px-4 py-3 text-left transition duration-150 last:border-b-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-rose-love motion-reduce:transition-none ${
-                    isActive ? 'bg-rose-overlay text-rose-text' : 'bg-rose-base text-rose-subtle'
-                  } ${isSelected ? 'text-signal-text' : ''}`}
+                  className="ms-option"
+                  data-active={isActive ? 'true' : 'false'}
                 >
+                  <span className="ms-monogram" aria-hidden="true">{monogram(label(model))}</span>
                   <span className="min-w-0">
-                    <span className="block whitespace-normal break-words font-mono text-sm font-bold">{label(model)}</span>
+                    <span className="ms-option-name">{label(model)}</span>
                     {modelEntry && (
-                      <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-rose-muted">
+                      <span className="ms-option-rates">
                         <span>{formatRate(modelEntry.pricing.input)} in</span>
                         <span>{formatRate(modelEntry.pricing.output)} out</span>
                         <span>{formatContext(modelEntry.contextWindowTokens)}</span>
                       </span>
                     )}
                   </span>
-                  <span className="text-xs text-rose-muted">
+                  <span className="ms-option-action">
                     {isSelected ? 'Selected' : 'Use'}
                   </span>
                 </button>

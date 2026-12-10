@@ -66,13 +66,13 @@ export default function AboutPage() {
   return (
     <main id="main-content" className="w-full max-w-full overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
-      <section className="mx-auto grid w-full max-w-[1500px] border-b border-rose-highlightMed md:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="border-rose-highlightMed px-4 py-8 sm:px-6 md:border-r md:px-12 md:py-10">
+      <section className="pi-shell pi-hero grid md:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="pi-hero-copy">
           <p className="data-label text-signal-text">About the utility</p>
           <h1 className="macro-heading mt-6 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
             About Prompt Info
           </h1>
-          <p className="mt-8 max-w-3xl text-base leading-8 text-rose-subtle sm:text-lg">
+          <p className="mt-5 max-w-3xl text-base leading-8 text-rose-subtle sm:text-lg">
             Prompt Info is a free calculator for estimating model usage across prompts, multi-turn sessions, and recurring workloads before execution.
           </p>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-rose-subtle sm:text-base">
@@ -83,31 +83,39 @@ export default function AboutPage() {
             <time dateTime="2026-10-16">Updated October 16, 2026</time>.
           </p>
         </div>
-        <aside className="grid gap-px bg-rose-highlightMed">
+        <aside className="pi-facts">
           {[
             ['Status', 'Public web utility'],
             ['Data', 'OpenRouter plus Artificial Analysis'],
             ['Owner', 'Jonathan R. Reed'],
           ].map(([label, value]) => (
-            <dl key={label} className="bg-rose-base p-5">
+            <dl key={label}>
               <dt className="data-label">{label}</dt>
-              <dd className="mt-4 text-xl font-bold text-rose-text">{value}</dd>
+              <dd>
+                {label === 'Owner' ? (
+                  <a href="https://jonathanrreed.com/" rel="author">
+                    {value}
+                  </a>
+                ) : (
+                  value
+                )}
+              </dd>
             </dl>
           ))}
         </aside>
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1500px] gap-px bg-rose-highlightMed px-px pb-px sm:grid-cols-2 lg:grid-cols-4">
+      <section className="pi-shell pi-tiles grid sm:grid-cols-2 lg:grid-cols-4">
         {highlights.map(item => (
-          <article key={item.title} className="bg-rose-base p-5 sm:p-7 md:min-h-72">
+          <article key={item.title} className="pi-tile">
             <h2 className="text-sm font-semibold text-rose-text">{item.title}</h2>
-            <p className="mt-6 text-sm leading-7 text-rose-subtle">{item.body}</p>
+            <p className="mt-3 text-sm leading-7 text-rose-subtle">{item.body}</p>
           </article>
         ))}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1500px] gap-px bg-rose-highlightMed px-px pb-px md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <article className="bg-rose-base p-5 sm:p-8 md:p-10">
+      <section className="pi-shell pi-tiles grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <article className="pi-tile pi-tile-lg">
           <p className="data-label">Operational notes</p>
           <ul className="mt-6 space-y-4 text-sm leading-7 text-rose-subtle">
             <li>Pasted prompts are counted locally with o200k_base. The format lab also offers older BPE tokenizers. These count the supplied text, not every hidden message wrapper or provider-specific input.</li>
@@ -122,16 +130,16 @@ export default function AboutPage() {
             <li>Format output is for inspection and planning. Downstream APIs will not all accept the same structure.</li>
           </ul>
         </article>
-        <article className="bg-rose-base p-5 sm:p-8 md:p-10">
+        <article className="pi-tile pi-tile-lg">
           <p className="data-label">References</p>
-          <div className="mt-6 grid gap-px bg-rose-highlightMed sm:grid-cols-2">
+          <div className="pi-ref-list">
             {links.map(link => (
               <a
                 key={link.href}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-16 bg-rose-base p-4 text-xs font-medium text-rose-subtle transition duration-200 hover:bg-rose-love hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-rose-love motion-reduce:transition-none"
+                className="pi-ref-link"
               >
                 {link.label}
               </a>
@@ -140,9 +148,9 @@ export default function AboutPage() {
         </article>
       </section>
 
-      <section className="mx-auto w-full max-w-[1500px] border-t border-rose-highlightMed bg-rose-base px-5 py-10 sm:px-8 md:px-10">
+      <section className="pi-shell pi-section">
         <p className="data-label">Machine-readable</p>
-        <h2 className="mt-4 max-w-3xl text-2xl font-semibold text-rose-text">
+        <h2 className="pi-section-title mt-3 max-w-3xl">
           The same prices the calculator uses, as JSON.
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-rose-subtle">

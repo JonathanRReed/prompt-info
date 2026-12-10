@@ -2,7 +2,7 @@
 
 ## Intent
 
-Prompt Info should feel like a precise operating instrument with an editorial point of view. It keeps the existing near-black canvas, red signal color, condensed display type, monospace receipts, hard rules, and fine grid. The renovation changes hierarchy, density, and explanatory power without turning the product into a generic analytics dashboard.
+Prompt Info should feel like a precise operating instrument with an editorial point of view. It keeps the dark default, the single red signal, monospace receipts, and the paper receipt motif, warmed and softened in the December 2026 pass described below. The renovation changes hierarchy, density, and explanatory power without turning the product into a generic analytics dashboard.
 
 <design_plan>
 Python RNG execution for the 67-character approval prompt:
@@ -25,39 +25,39 @@ Label and button check: labels describe actions or values, never sequence number
 
 ### Color
 
-The existing semantic variables remain the foundation:
+The palette keeps the product's personality, a dark instrument with one red signal and a paper receipt, and tunes it with three pieces of color science.
 
-| Role | Token | Default |
-| --- | --- | --- |
-| Page | `--color-rose-base` | `#0a0a0a` |
-| Surface | `--color-rose-surface` | `#101010` |
-| Raised surface | `--color-rose-overlay` | `#181818` |
-| Primary text | `--color-rose-text` | `#eaeaea` |
-| Secondary text | `--color-rose-subtle` | `#b7b7b7` |
-| Muted text | `--color-rose-muted` | `#777777` |
-| Signal and action | `--color-rose-love` | `#e61919` |
-| Divider | `--color-rose-highlightMed` | `#2a2a2a` |
+1. **Warm neutrals instead of pure black and grey.** Pure `#0a0a0a` with `#eaeaea` text and saturated red produces halation (glow around bright text on black) and chromatic vibration at red edges. The canvas is now warm slate (`#1a1917`), and text is a warm off-white (`#f4f1ea`). Contrast stays above 15:1. A slight yellow-red bias in the neutrals reads as paper and lamplight rather than screen glare, so long sessions are calmer and the receipt looks like it belongs on the page.
+2. **One signal hue, used sparingly.** Red draws attention fastest and implies cost and urgency, which fits a cost calculator. It is shifted a few degrees toward ember (`#cf3a26` dark fill, `#ff8069` dark text, `#b8311f` light) so it sits on warm neutrals without vibrating, and stays clearly distinct from AI Stats' copper. Red marks only the current selection, the cheapest option among those compared, and the central estimate. It never marks decoration or errors alone.
+3. **Status hues people already read the same way.** Green means live data, amber means dated or cached data and cautions, and a softer coral means invalid input. Each one also carries a text label or icon, so colour-blind users and printouts lose nothing.
 
-Red means active, selected, or economically significant. It is not used for every decoration and is not the only error indicator. Success, stale, fallback, and warning states use text labels, symbols, and restrained semantic colors that pass contrast requirements.
+| Role | Token | Dark | Light | Contrast on page |
+| --- | --- | --- | --- | --- |
+| Page | `--surface-0` | `#1a1917` | `#faf9f5` | |
+| Panel | `--surface-1` | `#201f1d` | `#ffffff` | |
+| Raised | `--surface-2` | `#292825` | `#f0eee6` | |
+| Primary text | `--ink-0` | `#f4f1ea` | `#141413` | 15.6 / 17.5 |
+| Secondary text | `--ink-1` | `#cbc7bc` | `#3d3d3a` | 10.4 / 10.3 |
+| Muted text | `--ink-2` | `#a29e94` | `#5e5d59` | 6.6 / 6.3 |
+| Signal fill | `--signal` | `#cf3a26` | `#b8311f` | white on fill 4.9 / 6.0 |
+| Signal text | `--signal-text` | `#ff8069` | `#b8311f` | 7.2 / 5.7 |
+| Receipt paper | `--paper` | `#fbf8ef` | `#fbf8ef` | ink 15.7, muted 6.8 |
 
-Existing alternate themes can remain available, but dark is the default and all new components consume semantic variables instead of fixed theme-specific colors.
+Dark stays the default. Light is ivory paper rather than cool grey, so the two themes feel like the same object under different light.
 
 ### Typography
 
-- Display: existing Outfit or bundled Nebula Sans, ultra-bold, condensed through tracking and line-height rather than an added font dependency.
-- Body: Outfit with a comfortable 1.5 to 1.65 line height.
-- Data: Space Mono for rates, tokens, totals, timestamps, and receipts.
-- Numeric output: tabular numerals.
-
-The primary heading is editorial but compact. Interface copy uses sentence case. Uppercase is reserved for short control labels, column headers, and receipt metadata.
+- Display: Newsreader (OFL), self-hosted as a 23 KB Latin subset pinned to a 36pt optical size at weight 440 (`scripts/subset-serif.py`). It is used only for page and section headlines, the receipt brand, and a few large labels. A regular-weight serif reads as considered and editorial. The previous ultra-bold sans read as loud.
+- Interface and body: Nebula Sans, sentence case, 1.5 to 1.65 line height.
+- Data: JetBrains Mono for rates, tokens, totals, timestamps, and the receipt, with tabular numerals.
+- The homepage headline sets the word *cost* in the italic serif and signal color. That is the one typographic flourish.
 
 ### Shape and depth
 
-- Corners remain square or minimally rounded.
-- One-pixel borders and offset red shadows create depth.
-- Cards exist only for bounded interactive or evidentiary units.
-- Decorative grids stay subtle and never compete with form controls.
-- The receipt keeps its perforated-paper cues because it is a recognizable product motif.
+- Radii: 8px for controls, 12px for inner cards, 18px for panels, and fully round for segmented controls and chips.
+- Depth comes from a hairline border plus a soft shadow. Offset red shadows are retired.
+- No measurement grid behind the page. One warm radial glow at the top gives depth without competing with the inputs.
+- The receipt is the signature object. It feeds out of a small printer slot whose light shows price freshness, prints once on load in stepped motion, and carries a range gauge and a cost-anatomy bar in thermal-print patterns, so the shares still read in grayscale and in print. Printing the page prints only the receipt.
 
 ## Page composition
 

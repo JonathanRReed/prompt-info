@@ -30,8 +30,7 @@ const safeCount = (raw: string): number =>
   raw.trim() && Number.isSafeInteger(Number(raw)) && Number(raw) >= 0
     ? Number(raw)
     : NaN;
-const inputClass =
-  'glass-select mt-2 min-h-11 w-full border px-3 py-2 font-mono text-sm text-rose-text';
+const inputClass = 'pi-input mt-2';
 
 export default function TokenEfficiencyPageClient() {
   const { scenario } = usePromptScenario();
@@ -125,6 +124,13 @@ export default function TokenEfficiencyPageClient() {
     [rows, input],
   );
   const maximum = Math.max(0, ...calculated.map((row) => row.cost ?? 0));
+  const costs = calculated
+    .map((row) => row.cost)
+    .filter((cost): cost is number => cost !== null && Number.isFinite(cost));
+  const lowestCost =
+    costs.length > 1 && Math.min(...costs) < Math.max(...costs)
+      ? Math.min(...costs)
+      : null;
   const outputMaximum = Math.max(
     1,
     ...rows.map((row) => (Number.isFinite(row.tokens) ? row.tokens : 0)),
@@ -152,10 +158,10 @@ export default function TokenEfficiencyPageClient() {
   return (
     <section
       id="efficiency-lab"
-      className="mx-auto w-full max-w-[1500px] border-b border-rose-highlightMed bg-rose-base p-4 sm:p-6 md:p-10"
+      className="pi-shell pi-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Compare a task</h2>
+        <h2 className="pi-section-title">Compare a task</h2>
         <button
           className="action-secondary"
           type="button"
@@ -210,7 +216,7 @@ export default function TokenEfficiencyPageClient() {
         </p>
       )}
       {scenario && (
-        <div className="mt-5 border border-rose-highlightMed p-4">
+        <div className="pi-banner pi-banner-stack mt-5">
           <button
             className="action-secondary"
             type="button"
@@ -273,10 +279,19 @@ export default function TokenEfficiencyPageClient() {
           <h3>Cost per task</h3>
           <div className="efficiency-bar-list">
             {calculated.map((row, index) => (
-              <div className="efficiency-bar-row" key={row.key}>
+              <div
+                className="efficiency-bar-row"
+                key={row.key}
+                data-lowest={row.cost === lowestCost ? 'true' : undefined}
+              >
                 <div>
                   <strong>{row.name || `Model ${index + 1}`}</strong>
-                  <span>{formatUsd(row.cost)}</span>
+                  <span>
+                    {row.cost === lowestCost && (
+                      <em className="pi-badge">Lowest</em>
+                    )}
+                    {formatUsd(row.cost)}
+                  </span>
                 </div>
                 <div className="efficiency-bar-track" aria-hidden="true">
                   <span
@@ -318,7 +333,8 @@ export default function TokenEfficiencyPageClient() {
         {calculated.map((row, index) => (
           <article
             key={row.key}
-            className="min-w-0 border border-rose-highlightMed bg-rose-surface p-4 sm:p-5"
+            className="pi-tile min-w-0"
+            data-lowest={row.cost === lowestCost ? 'true' : undefined}
           >
             <h3 className="text-sm font-semibold text-rose-text">
               {row.name || `Model ${index + 1}`}
@@ -354,6 +370,9 @@ export default function TokenEfficiencyPageClient() {
                     className="text-xs text-rose-subtle"
                   >
                     {label}
+                    <span className="sr-only">
+                      {' '}for {row.name || `model ${index + 1}`}
+                    </span>
                   </label>
                   <input
                     id={`${row.key}-${field}`}
@@ -379,9 +398,14 @@ export default function TokenEfficiencyPageClient() {
                 cost.
               </p>
             )}
-            <div className="mt-5 border-t border-rose-highlightMed pt-4">
-              <p className="text-xs text-rose-muted">Cost per task</p>
-              <output className="mt-1 block font-mono text-2xl font-bold text-signal-text">
+            <div className="pi-tile-foot">
+              <p className="text-xs text-rose-muted">
+                Cost per task
+                {row.cost === lowestCost && (
+                  <span className="pi-badge">Lowest of these</span>
+                )}
+              </p>
+              <output className="pi-stat mt-1">
                 {formatUsd(row.cost)}
               </output>
               {tasks > 1 && (

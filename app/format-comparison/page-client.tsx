@@ -119,9 +119,9 @@ export default function FormatComparisonPageClient() {
 
   return (
     <>
-      <section className="mx-auto w-full max-w-[1500px] border-b border-rose-highlightMed bg-rose-base p-4 sm:p-6 md:p-10">
+      <section className="pi-shell pi-panel">
         {scenario?.prompt && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-rose-highlightMed bg-rose-overlay px-4 py-3">
+          <div className="pi-banner mb-5">
             <span className="text-xs font-medium text-signal-text">
               Planner scenario loaded
             </span>
@@ -142,16 +142,16 @@ export default function FormatComparisonPageClient() {
           onChange={e => setPrompt(clampPrompt(e.target.value))}
           maxLength={MAX_PROMPT_CHARACTERS}
           placeholder={SAMPLE_PROMPT}
-          className="mt-5 min-h-[180px] w-full border border-rose-highlightMed bg-rose-surface p-4 font-mono text-sm leading-7 text-rose-text placeholder:text-rose-muted transition duration-200 focus:border-rose-love focus:outline-none focus:ring-2 focus:ring-rose-love motion-reduce:transition-none"
+          className="pi-textarea mt-3"
         />
-        <div className="mt-4 grid gap-px bg-rose-highlightMed border border-rose-highlightMed md:grid-cols-[minmax(0,1fr)_minmax(260px,0.6fr)]">
-          <div className="bg-rose-base p-4">
+        <div className="pi-split mt-4 grid md:grid-cols-[minmax(0,1fr)_minmax(260px,0.6fr)]">
+          <div>
             <label className="data-label" htmlFor="format-tokenizer">Tokenizer</label>
             <select
               id="format-tokenizer"
               value={selectedTokenizer}
               onChange={event => setSelectedTokenizer(event.target.value as FormatTokenizerKey)}
-              className="glass-select mt-2 min-h-11 w-full border px-3 font-mono text-sm font-bold text-rose-text focus:border-rose-love focus:outline-none focus:ring-2 focus:ring-rose-love"
+              className="pi-select mt-2"
             >
               {FORMAT_TOKENIZERS.map(option => (
                 <option key={option.key} value={option.key}>{option.label} · {option.description}</option>
@@ -161,9 +161,9 @@ export default function FormatComparisonPageClient() {
               Tokenized with {selectedTokenizer}
             </p>
           </div>
-          <div className="bg-rose-base p-4">
+          <div>
             <p className="data-label">Raw prompt baseline</p>
-            <output className="mt-2 block font-mono text-2xl font-bold text-signal-text tabular-nums">
+            <output className="pi-stat mt-2">
               {rawPromptTokens === null ? 'Counting…' : `${rawPromptTokens.toLocaleString()} tokens`}
             </output>
             <p className="mt-2 text-xs leading-5 text-rose-muted">Each card reports its signed net token difference from this unformatted prompt.</p>
@@ -174,7 +174,7 @@ export default function FormatComparisonPageClient() {
         </p>
       </section>
 
-      <section className="format-overview" aria-labelledby="format-overview-heading">
+      <section className="format-overview pi-shell" aria-labelledby="format-overview-heading">
         <div className="format-overview-heading">
           <div>
             <p className="data-label">Current prompt</p>
@@ -207,7 +207,7 @@ export default function FormatComparisonPageClient() {
         )}
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1500px] grid-flow-dense gap-px bg-rose-highlightMed px-px pb-px lg:grid-cols-2">
+      <section className="pi-shell pi-tiles pi-format-grid grid grid-flow-dense lg:grid-cols-2">
         {cards.map(card => {
           const tokens = tokenCounts?.[card.key];
           const bytes = new TextEncoder().encode(card.content).length;
@@ -224,8 +224,8 @@ export default function FormatComparisonPageClient() {
           const cardCopyState = copyStatus?.key === card.key ? copyStatus.state : null;
 
           return (
-            <article key={card.key} className="group flex min-h-[300px] flex-col bg-rose-base transition duration-300 hover:bg-rose-overlay motion-reduce:transition-none">
-              <div className="flex items-start justify-between gap-3 border-b border-rose-highlightMed p-4 sm:p-5">
+            <article key={card.key} className="pi-tile pi-format-card" data-smallest={isSmallest ? 'true' : undefined}>
+              <div className="pi-format-head">
                 <div>
                   <h2 className="text-sm font-semibold text-rose-text">{card.label}</h2>
                   <p className="mt-2 text-sm text-rose-subtle">{card.description}</p>
@@ -233,7 +233,7 @@ export default function FormatComparisonPageClient() {
                 <button
                   type="button"
                   onClick={() => void copyCard(card.key, card.content)}
-                  className="min-h-11 border border-rose-highlightMed bg-rose-base px-4 text-xs font-medium text-rose-subtle transition duration-200 hover:border-rose-love hover:bg-rose-love hover:text-white focus:outline-none focus:ring-2 focus:ring-rose-love motion-reduce:transition-none"
+                  className="pi-chip-button"
                   aria-label={cardCopyState === 'copied'
                     ? `${card.label} snippet copied`
                     : cardCopyState === 'error'
@@ -243,7 +243,7 @@ export default function FormatComparisonPageClient() {
                   {cardCopyState === 'copied' ? 'Copied' : cardCopyState === 'error' ? 'Copy failed' : 'Copy'}
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rose-highlightMed px-4 py-2 text-xs sm:px-5">
+              <div className="pi-format-stats">
                 <span className="font-bold text-rose-text tabular-nums">
                   {tokens !== undefined
                     ? `${tokens.toLocaleString()} tokens`
@@ -251,11 +251,11 @@ export default function FormatComparisonPageClient() {
                 </span>
                 <span className="text-rose-muted tabular-nums">{bytes.toLocaleString()} bytes</span>
                 {netTokenDifference !== null && <span className="text-rose-muted tabular-nums">{netTokenDifference > 0 ? '+' : ''}{netTokenDifference.toLocaleString()} net tokens vs raw</span>}
-                {isSmallest && <span className="text-signal-text">Fewest tokens</span>}
+                {isSmallest && <span className="pi-badge">Fewest tokens</span>}
                 {overhead !== null && <span className="text-rose-muted tabular-nums">+{overhead}% vs best</span>}
                 {inputCost && <span className="text-signal-text tabular-nums">{inputCost} uncached input, one request</span>}
               </div>
-              <pre className="min-h-[180px] max-h-[320px] flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-[13px] leading-7 text-rose-subtle sm:p-5">
+              <pre className="pi-format-code">
                 {card.content}
               </pre>
             </article>

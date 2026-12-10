@@ -16,15 +16,15 @@ export const metadata: Metadata = {
   },
   description: 'Compare request, session, monthly, and annual AI workload costs across current models without sending your prompt anywhere.',
   keywords: [
-    'LLM token counter',
-    'GPT tokenizer',
-    'prompt cost calculator',
-    'BPE tokenizer',
-    'token visualization',
-    'LLM cost estimation',
-    'prompt analysis',
-    'GPT token count',
-    'prompt engineering tools'
+    'AI cost calculator',
+    'LLM cost calculator',
+    'LLM API pricing',
+    'agent run cost estimate',
+    'token cost per request',
+    'monthly AI workload cost',
+    'prompt token counter',
+    'model price comparison',
+    'prompt format token overhead',
   ],
   authors: [
     { name: 'Jonathan R. Reed', url: 'https://jonathanrreed.com' },
@@ -74,6 +74,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       root.setAttribute('data-theme', theme);
       if (theme === 'light') root.classList.add('light');
       root.style.colorScheme = theme;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#faf9f5' : '#1a1917');
     })();
   `;
 
@@ -114,7 +116,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="m-0 p-0" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#0a0a0a" />
+        <meta name="theme-color" content="#1a1917" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -126,7 +128,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
         <link rel="preload" href="/fonts/nebula-sans/PromptInfoSansLatin-Book.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/nebula-sans/PromptInfoSansLatin-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/nebula-sans/PromptInfoSansLatin-Semibold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/newsreader/PromptInfoSerifLatin-Display.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

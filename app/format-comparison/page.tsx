@@ -51,8 +51,8 @@ export default function FormatComparisonPage() {
   return (
     <main id="main-content" className="w-full max-w-full overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
-      <section className="mx-auto grid w-full max-w-[1500px] border-b border-rose-highlightMed">
-        <div className="border-rose-highlightMed px-4 py-8 sm:px-6 md:px-12 md:py-8">
+      <section className="pi-shell pi-hero grid">
+        <div className="pi-hero-copy">
           <p className="data-label text-signal-text">Prompt text formats</p>
           <h1 className="macro-heading mt-3 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
             What does formatting add?

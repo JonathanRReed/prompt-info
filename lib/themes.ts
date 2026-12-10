@@ -13,8 +13,8 @@ export type ThemeDefinition = {
  * module only names them and applies the attribute.
  */
 export const themes: Record<ThemeName, ThemeDefinition> = {
-  dark: { name: 'Carbon', tone: 'Dark, red, high contrast', mode: 'dark' },
-  light: { name: 'Ledger paper', tone: 'Light, warm paper, red ink', mode: 'light' },
+  dark: { name: 'Warm slate', tone: 'Dark, warm neutrals, ember signal', mode: 'dark' },
+  light: { name: 'Ivory paper', tone: 'Light, ivory paper, ember ink', mode: 'light' },
 };
 
 export const THEME_STORAGE_KEY = 'theme';
@@ -44,5 +44,5 @@ export function applyTheme(theme: ThemeName) {
   root.classList.toggle('light', theme === 'light');
   root.style.colorScheme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4efe4' : '#0a0a0a');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#faf9f5' : '#1a1917');
 }

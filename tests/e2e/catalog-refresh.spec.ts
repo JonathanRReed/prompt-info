@@ -113,7 +113,9 @@ test('a model removed by the user is not re-imported from the link on refresh', 
   await expect(total(page)).toHaveText('$2.00');
   await expect(missing(page)).toHaveCount(0);
   // Re-adding the removed model must not make it the priced model again.
-  await addModel(page, ['Test Lab: Other', 'Test Lab: Flat']);
+  // Add model takes ranked models first, so Flat returns on the second add.
+  await addModel(page, ['Test Lab: Other', 'Test Lab: Third']);
+  await addModel(page, ['Test Lab: Other', 'Test Lab: Third', 'Test Lab: Flat']);
   await expect(total(page)).toHaveText('$2.00');
 });
 

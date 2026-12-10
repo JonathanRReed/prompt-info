@@ -45,22 +45,22 @@ export default function ContactPage() {
   return (
     <main id="main-content" className="w-full max-w-full overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
-      <section className="mx-auto grid w-full max-w-[1500px] border-b border-rose-highlightMed md:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="border-rose-highlightMed px-4 py-8 sm:px-6 md:border-r md:px-12 md:py-10">
+      <section className="pi-shell pi-hero grid md:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="pi-hero-copy">
           <p className="data-label text-signal-text">Contact</p>
           <h1 className="macro-heading mt-6 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
             Contact
           </h1>
-          <p className="mt-8 max-w-3xl text-base leading-8 text-rose-subtle sm:text-lg">
+          <p className="mt-5 max-w-3xl text-base leading-8 text-rose-subtle sm:text-lg">
             Product questions, bug reports, and pricing corrections all land in the same inbox.
           </p>
           <p className="mt-6 text-xs font-medium text-rose-muted">
             <time dateTime="2026-10-16">Updated October 16, 2026</time>.
           </p>
         </div>
-        <aside className="bg-rose-base p-5 sm:p-8">
+        <aside className="pi-tile pi-contact-card">
           <p className="data-label">Primary contact</p>
-          <p className="mt-8 block break-words text-2xl font-bold text-rose-text">
+          <p className="pi-contact-address">
             hello [at] helloworldfirm [dot] com
           </p>
           <p className="mt-6 text-sm leading-7 text-rose-subtle">
@@ -68,15 +68,15 @@ export default function ContactPage() {
           </p>
         </aside>
       </section>
-      <section className="mx-auto grid w-full max-w-[1500px] gap-px bg-rose-highlightMed px-px pb-px md:grid-cols-3">
+      <section className="pi-shell pi-tiles grid md:grid-cols-3">
         {[
           ['Bug reports', 'Send the prompt size, selected tokenizer, model, browser, and exact result that looked wrong. Reproducible reports are easier to verify.'],
           ['Integration requests', 'Describe the target workflow, expected input format, and output you need from the token or cost planning utility.'],
           ['Data corrections', 'Share the provider source, model identifier, observed value, expected value, and the date the page was checked. Provider units differ, so note whether the source quotes per-token or per-million prices.'],
         ].map(([title, body]) => (
-          <article key={title} className="bg-rose-base p-5 sm:p-7">
+          <article key={title} className="pi-tile">
             <h2 className="text-sm font-semibold text-rose-text">{title}</h2>
-            <p className="mt-6 text-sm leading-7 text-rose-subtle">{body}</p>
+            <p className="mt-3 text-sm leading-7 text-rose-subtle">{body}</p>
           </article>
         ))}
       </section>

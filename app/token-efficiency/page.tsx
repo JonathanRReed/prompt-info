@@ -50,8 +50,8 @@ export default function TokenEfficiencyPage() {
     <main id="main-content" className="w-full max-w-full overflow-x-hidden">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
 
-      <section className="mx-auto flex w-full max-w-[1500px] border-b border-rose-highlightMed">
-        <div className="flex w-full flex-col justify-end px-4 py-8 sm:px-6 md:px-12 md:py-10">
+      <section className="pi-shell pi-hero flex">
+        <div className="pi-hero-copy flex w-full flex-col justify-end">
           <p className="data-label text-signal-text">Output tradeoffs</p>
           <h1 className="macro-heading mt-3 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
             Output length changes the bill.
@@ -68,8 +68,8 @@ export default function TokenEfficiencyPage() {
 
       <TokenEfficiencyPageClient />
 
-      <section className="mx-auto w-full max-w-[1500px] p-5 sm:p-8">
-        <h2 className="text-lg font-semibold">Using this comparison</h2>
+      <section className="pi-shell pi-tile pi-tile-lg pi-notes">
+        <h2 className="pi-section-title">Using this comparison</h2>
         <ul className="mt-4 space-y-3 text-sm leading-7 text-rose-subtle">
           <li>For engineers: enter token measurements from comparable tasks. Equal token counts compare rates; they do not prove equivalent quality or efficiency.</li>
           <li>For educators: double the output count while holding the rates fixed, then change the output rate. The bars show how both quantities affect the bill.</li>
