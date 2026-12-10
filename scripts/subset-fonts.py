@@ -25,6 +25,8 @@ for weight in ["Book", "Medium", "Semibold", "Bold"]:
     options = subset.Options()
     options.layout_features = FEATURES
     options.name_IDs = list(range(0, 18))
+    # Without glyph names Chrome on macOS antialiases small text differently.
+    options.glyph_names = True
     options.flavor = "woff2"
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=subset.parse_unicodes(UNICODES))
