@@ -125,9 +125,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: themeBootstrap,
           }}
         />
-        <link rel="preload" href="/fonts/nebula-sans/NebulaSans-Book.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/nebula-sans/NebulaSans-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/jetbrains-mono/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/nebula-sans/PromptInfoSansLatin-Book.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/nebula-sans/PromptInfoSansLatin-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -142,7 +141,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="grid-overlay" aria-hidden="true" />
             <header className="eco-header">
               <div className="eco-container eco-header-inner">
-                <Link href="/" className="eco-lockup" aria-label="Prompt Info home">
+                <Link href="/" prefetch={false} className="eco-lockup" aria-label="Prompt Info home">
                   <svg className="eco-mark" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="4" height="4" fill="var(--ink-1)" />
                     <rect x="8" y="3" width="4" height="4" fill="var(--ink-1)" />

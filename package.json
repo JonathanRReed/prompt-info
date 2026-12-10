@@ -8,7 +8,7 @@
   "packageManager": "bun@1.4.4",
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack && node --test tests/seo-export.node.mjs",
+    "build": "next build --webpack && node scripts/paint-first-hydration.mjs out && node --test tests/seo-export.node.mjs tests/paint-first-export.node.mjs",
     "start": "wrangler pages dev out --port 4173 --compatibility-date=2026-08-04",
     "preview:cloudflare": "wrangler pages dev out --port 4173 --compatibility-date=2026-08-04",
     "lint": "eslint . && oxlint --threads=1 .",
