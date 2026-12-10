@@ -58,6 +58,11 @@ test('keeps pasted prompt text out of every network request', async ({ page }) =
   page.on('request', request => requests.push({ url: request.url(), postData: request.postData() }));
 
   await page.goto('/');
+  // Paste once the price catalog has loaded, as a person would. Under
+  // `wrangler pages dev` the pricing function and the tokenizer's 2 MB
+  // encoding share one local process, so overlapping them only measures
+  // the dev server.
+  await expect(page.getByRole('combobox', { name: 'Model to price' })).toBeVisible();
   await page.getByRole('button', { name: 'Paste your prompt', exact: true }).click();
   await page.getByLabel('Task prompt', { exact: true }).fill(sentinel);
   await expect(page.getByText(/tokens using o200k_base/)).toBeVisible();
