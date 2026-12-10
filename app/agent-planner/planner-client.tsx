@@ -463,7 +463,18 @@ export default function AgentPlannerClient() {
       budgetEnabled,
     ],
   );
-  const models = Object.keys(catalog?.data ?? {});
+  // Stable per catalog and selection, so each ModelSelect ranks its browse
+  // list once rather than on every planner render.
+  const models = useMemo(() => Object.keys(catalog?.data ?? {}), [catalog]);
+  const comparisonOptions = useMemo(
+    () =>
+      selected.map((name) =>
+        models.filter(
+          (candidate) => candidate === name || !selected.includes(candidate),
+        ),
+      ),
+    [models, selected],
+  );
   const estimates = useMemo(
     () =>
       selected
@@ -1475,10 +1486,7 @@ export default function AgentPlannerClient() {
                       <ModelSelect
                         id={`agent-model-${index}`}
                         value={name}
-                        models={models.filter(
-                          (candidate) =>
-                            candidate === name || !selected.includes(candidate),
-                        )}
+                        models={comparisonOptions[index]}
                         pricing={catalog?.data}
                         loading={loading}
                         onChange={(value) => {

@@ -25,8 +25,13 @@ function variantRank(model: string) {
   return 0;
 }
 
+// Ranks each name once instead of re-running the regexes in every comparison.
+// The order is the same: a stable sort on the same keys.
 function newestFirst(models: string[]) {
-  return [...models].sort((a, b) => variantRank(a) - variantRank(b) || naturalModelOrder.compare(b, a));
+  return models
+    .map(model => ({ model, rank: variantRank(model) }))
+    .sort((a, b) => a.rank - b.rank || naturalModelOrder.compare(b.model, a.model))
+    .map(({ model }) => model);
 }
 
 import type { PricingMap } from './pricingParser';

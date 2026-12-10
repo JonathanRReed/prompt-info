@@ -141,7 +141,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="grid-overlay" aria-hidden="true" />
             <header className="eco-header">
               <div className="eco-container eco-header-inner">
-                <Link href="/" className="eco-lockup" aria-label="Prompt Info home">
+                <Link href="/" prefetch={false} className="eco-lockup" aria-label="Prompt Info home">
                   <svg className="eco-mark" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="4" height="4" fill="var(--ink-1)" />
                     <rect x="8" y="3" width="4" height="4" fill="var(--ink-1)" />
