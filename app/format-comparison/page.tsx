@@ -3,6 +3,8 @@ import { AUTHOR_REF } from '../../lib/author';
 import { OG_BASE, TWITTER_BASE } from '../../lib/seo';
 import FormatComparisonPageClient from './page-client';
 
+const description = 'Compare token counts for plain text, TOON, JSON, compact JSON, YAML, XML, and CSV. See how formatting changes the input cost of your prompt.';
+
 const pageJsonLd = {
   '@context': 'https://schema.org',
   '@id': 'https://prompt-info.helloworldfirm.com/format-comparison/#webpage',
@@ -11,7 +13,8 @@ const pageJsonLd = {
   url: 'https://prompt-info.helloworldfirm.com/format-comparison/',
   isPartOf: { '@id': 'https://prompt-info.helloworldfirm.com/#website' },
   datePublished: '2026-04-21',
-  dateModified: '2026-10-16',
+  dateModified: '2026-12-13',
+  description,
   author: AUTHOR_REF,
   publisher: {
     '@type': 'Organization',
@@ -27,8 +30,7 @@ const pageJsonLd = {
 
 export const metadata: Metadata = {
   title: 'Prompt Format Comparison Tool',
-  description:
-    'Convert one prompt into TOON, JSON, YAML, XML, and CSV examples to compare payload shape, readability, and token planning tradeoffs.',
+  description,
   alternates: {
     canonical: 'https://prompt-info.helloworldfirm.com/format-comparison/',
   },
@@ -36,14 +38,12 @@ export const metadata: Metadata = {
     ...OG_BASE,
     url: 'https://prompt-info.helloworldfirm.com/format-comparison/',
     title: 'Prompt Format Comparison Tool',
-    description:
-      'Convert one prompt into TOON, JSON, YAML, XML, and CSV examples to compare payload shape, readability, and token planning tradeoffs.',
+    description,
   },
   twitter: {
     ...TWITTER_BASE,
     title: 'Prompt Format Comparison Tool',
-    description:
-      'Convert one prompt into common payload formats to compare readability and token planning tradeoffs.',
+    description,
   },
 };
 
@@ -53,22 +53,21 @@ export default function FormatComparisonPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }} />
       <section className="pi-shell pi-hero grid">
         <div className="pi-hero-copy">
-          <p className="data-label text-signal-text">Prompt text formats</p>
-          <h1 className="macro-heading mt-3 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
+          <h1 className="macro-heading">
             What does formatting add?
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-rose-subtle sm:text-lg">
-            Compare plain text with six ways of representing the same text inside a prompt. See exactly what punctuation and whitespace add to the input token count.
-          </p>
-          <p className="mt-6 text-xs font-medium text-rose-muted">
-            <time dateTime="2026-04-21">Published April 21, 2026</time>.{' '}
-            <time dateTime="2026-10-16">Updated October 16, 2026</time>.
+          <p className="mt-2 max-w-3xl text-base leading-7 text-rose-subtle sm:text-lg">
+            See how many tokens the same prompt uses as plain text and in six other formats.
           </p>
         </div>
 
       </section>
 
       <FormatComparisonPageClient />
+      <p className="pi-shell mt-6 text-xs font-medium text-rose-muted">
+        <time dateTime="2026-04-21">Published April 21, 2026</time>.{' '}
+        <time dateTime="2026-12-13">Updated December 13, 2026</time>.
+      </p>
     </main>
   );
 }

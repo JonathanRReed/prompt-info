@@ -1,4 +1,5 @@
 export const MAX_VISIBLE_MODEL_RESULTS = 80;
+const naturalOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 export type ModelSearchResult = {
   /** Rows to render, at most `limit`. */
@@ -34,23 +35,20 @@ export function searchModels(
 
   const normalizedQuery = normalize(cleaned);
   const parts = normalizedQuery.split(/\s+/).filter(Boolean);
-  const matches = models
-    .filter(model => {
-      const normalizedModel = normalize(label(model));
-      return parts.every(part => normalizedModel.includes(part));
-    })
-    .sort((a, b) => {
-      const score = (name: string) => {
-        const full = normalize(name);
-        const bare = normalize(name.includes(':') ? name.slice(name.indexOf(':') + 1).trim() : name);
-        return full === normalizedQuery || bare === normalizedQuery ? 0 : full.startsWith(normalizedQuery) || bare.startsWith(normalizedQuery) ? 1 : 2;
-      };
-      const variant = (name: string) => /\([^)]*\)\s*$/.test(name) ? 1 : 0;
-      return score(label(a)) - score(label(b))
-        || variant(label(a)) - variant(label(b))
-        || label(b).localeCompare(label(a), 'en', { numeric: true, sensitivity: 'base' });
-    });
-  const results = matches.slice(0, limit);
+  // Compute the sort keys once per match, not on every comparator call.
+  const matches = [];
+  for (const model of models) {
+    const name = label(model);
+    const full = normalize(name);
+    if (!parts.every(part => full.includes(part))) continue;
+    const colon = name.indexOf(':');
+    const bare = colon < 0 ? full : normalize(name.slice(colon + 1).trim());
+    const score = full === normalizedQuery || bare === normalizedQuery ? 0
+      : full.startsWith(normalizedQuery) || bare.startsWith(normalizedQuery) ? 1 : 2;
+    matches.push({ model, name, score, variant: Number(/\([^)]*\)\s*$/.test(name)) });
+  }
+  matches.sort((a, b) => a.score - b.score || a.variant - b.variant || naturalOrder.compare(b.name, a.name));
+  const results = matches.slice(0, limit).map(match => match.model);
   return { results, total: matches.length, truncated: matches.length > results.length };
 }
 

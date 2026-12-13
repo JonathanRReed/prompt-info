@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useHydrated } from './useHydrated';
 
 type NavItem = {
   href: string;
@@ -24,6 +25,7 @@ function normalizePath(path: string) {
 }
 
 export default function Navigation() {
+  const hydrated = useHydrated();
   const pathname = usePathname();
   const normalizedPathname = normalizePath(pathname);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -79,6 +81,7 @@ export default function Navigation() {
 
       <button
         ref={triggerRef}
+        disabled={!hydrated}
         type="button"
         onClick={openMenu}
         aria-expanded={isOpen}

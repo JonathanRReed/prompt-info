@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ModelSelect from '../../components/ModelSelect';
 import { usePromptScenario } from '../../components/ScenarioProvider';
+import { useHydrated } from '../../components/useHydrated';
 import {
   fetchPricing,
   type PricingCatalogResponse,
@@ -33,6 +34,7 @@ const safeCount = (raw: string): number =>
 const inputClass = 'pi-input mt-2';
 
 export default function TokenEfficiencyPageClient() {
+  const hydrated = useHydrated();
   const { scenario } = usePromptScenario();
   const [catalog, setCatalog] = useState<PricingCatalogResponse | null>(null);
   const [error, setError] = useState('');
@@ -243,6 +245,7 @@ export default function TokenEfficiencyPageClient() {
           </label>
           <input
             id="efficiency-input-tokens"
+            disabled={!hydrated}
             className={inputClass}
             type="number"
             min={0}
@@ -257,6 +260,7 @@ export default function TokenEfficiencyPageClient() {
           </label>
           <input
             id="efficiency-tasks"
+            disabled={!hydrated}
             className={inputClass}
             type="number"
             min={1}
@@ -376,6 +380,7 @@ export default function TokenEfficiencyPageClient() {
                   </label>
                   <input
                     id={`${row.key}-${field}`}
+                    disabled={!hydrated}
                     type="number"
                     min={0}
                     max={field === 'tokens' ? Number.MAX_SAFE_INTEGER : 1000000}

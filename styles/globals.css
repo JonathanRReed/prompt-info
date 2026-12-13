@@ -681,8 +681,8 @@ textarea:focus-visible {
   --font-display: "Prompt Info Serif", "Prompt Info Serif Fallback", Georgia, "Times New Roman", serif;
   --pi-r-xs: 4px;
   --pi-r-sm: 8px;
-  --pi-r-md: 12px;
-  --pi-r-lg: 18px;
+  --pi-r-md: 10px;
+  --pi-r-lg: 14px;
   --pi-r-pill: 999px;
   --radius: 10px;
   --pi-field: var(--surface-0);
@@ -744,8 +744,7 @@ body:has(.agent-planner) .page-bg {
   font-size: clamp(2.4rem, 1.6rem + 3.4vw, 4.25rem);
 }
 
-.macro-heading em,
-.planner-heading h1 em {
+.macro-heading em {
   font-style: italic;
   color: var(--signal-text);
 }
@@ -769,7 +768,7 @@ body:has(.agent-planner) .page-bg {
   background: currentColor;
 }
 
-/* Header: quieter chrome, a softer current-page marker. */
+/* Keep the current section visible without making links look like buttons. */
 .eco-header {
   background: color-mix(in srgb, var(--surface-0) 82%, transparent);
   border-bottom-color: var(--line-0);
@@ -780,17 +779,15 @@ body:has(.agent-planner) .page-bg {
 }
 
 .eco-nav-link[aria-current='page'] {
-  background: var(--surface-2);
+  background: transparent;
+  color: var(--ink-0);
 }
 
 .eco-nav-link[aria-current='page']::after {
-  left: 50%;
-  right: auto;
-  bottom: 0.3rem;
-  width: 4px;
-  height: 4px;
-  border-radius: var(--pi-r-pill);
-  transform: translateX(-50%);
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: 0;
+  height: 2px;
 }
 
 .eco-icon-btn {
@@ -853,52 +850,34 @@ body:has(.agent-planner) .page-bg {
   max-width: var(--container);
   min-width: 0;
   margin: 0 auto;
-  padding: clamp(1.75rem, 4vw, 3.25rem) var(--gutter) 3rem;
+  padding: clamp(1.5rem, 3vw, 2.75rem) var(--gutter) 3rem;
   color: var(--ink-0);
   background: transparent;
 }
 
 .planner-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  margin: 0 0 clamp(1.5rem, 3vw, 2.25rem);
+  margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
 }
 
-.planner-eyebrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem 1rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.planner-eyebrow li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.planner-eyebrow li::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: var(--pi-r-pill);
-  background: var(--signal);
+.planner-method {
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+  flex: 0 0 360px;
 }
 
 .planner-heading h1 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.4rem);
+  margin: 0 0 0.5rem;
+  font-size: clamp(2.5rem, 4.4vw, 4rem);
+  text-wrap: balance;
 }
 
 .planner-heading p {
-  max-width: 54ch;
+  max-width: 70ch;
   text-wrap: pretty;
   color: var(--ink-1);
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
@@ -907,17 +886,10 @@ body:has(.agent-planner) .page-bg {
 
 .planner-private {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.875rem 0.5rem 0.625rem;
-  border: 1px solid var(--line-0);
-  border-radius: var(--pi-r-pill);
-  background: var(--surface-1);
-  color: var(--ink-1);
+  gap: 0.375rem;
+  color: var(--ink-2);
   font-size: var(--text-xs);
-  font-weight: 500;
-  box-shadow: var(--pi-card-shadow);
 }
 
 .planner-private svg {
@@ -937,7 +909,7 @@ body:has(.agent-planner) .page-bg {
 .agent-inputs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 0;
   min-width: 0;
 }
 
@@ -952,15 +924,30 @@ body:has(.agent-planner) .page-bg {
 }
 
 .planner-model-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
   margin: 0;
-  padding: 1.25rem 1.375rem 1.125rem;
+  padding: 1.375rem clamp(1rem, 2.25vw, 1.75rem);
+  border-radius: var(--pi-r-lg) var(--pi-r-lg) 0 0;
+  box-shadow: none;
+}
+
+.planner-model-card > div {
+  grid-column: 1 / -1;
+}
+
+.planner-model-card .planner-rate-source {
+  grid-area: 1 / 2;
+  justify-content: flex-end;
+  margin: 0;
 }
 
 .planner-model-card > label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
   color: var(--ink-0);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -971,16 +958,19 @@ body:has(.agent-planner) .page-bg {
 }
 
 .planner-editor {
+  container: planner / inline-size;
   overflow: clip;
+  border-top: 0;
+  border-radius: 0 0 var(--pi-r-lg) var(--pi-r-lg);
 }
 
 /* Tabs: a hairline rail with a signal underline. */
 .planner-tabs {
   display: flex;
   gap: 0.25rem;
-  padding: 0.5rem 0.75rem 0;
+  padding: 0 0.75rem;
   border-bottom: 1px solid var(--line-0);
-  background: transparent;
+  background: var(--surface-0);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1019,32 +1009,13 @@ body:has(.agent-planner) .page-bg {
 }
 
 .planner-tabs button[aria-selected='true'] {
-  color: var(--ink-0);
+  color: var(--signal-text);
   font-weight: 600;
   background: transparent;
 }
 
 .planner-tabs button[aria-selected='true']::after {
   transform: scaleX(1);
-}
-
-.planner-tab-index {
-  display: inline-grid;
-  place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-right: 0.5rem;
-  border: 1px solid var(--line-1);
-  border-radius: var(--pi-r-pill);
-  color: var(--ink-2);
-  font: 600 0.6875rem/1 var(--font-mono);
-  vertical-align: 1px;
-}
-
-.planner-tabs button[aria-selected='true'] .planner-tab-index {
-  border-color: var(--signal);
-  background: var(--signal);
-  color: var(--signal-ink);
 }
 
 .planner-panel {
@@ -1090,27 +1061,33 @@ body:has(.agent-planner) .page-bg {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 0.875rem;
 }
 
-.planner-mode-row > span {
-  color: var(--ink-2);
-  font-size: 0.8rem;
-}
-
-.planner-mode-row .planner-presets {
+.planner-mode-row .planner-panel-title:has(h2) {
   margin: 0;
 }
 
-/* Segmented control: a recessed track with a raised thumb. */
+.planner-mode-row h2 {
+  margin: 0;
+}
+
+.planner-mode-row .planner-segment button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
 .planner-segment {
   display: inline-flex;
   max-width: 100%;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--line-0);
-  border-radius: var(--pi-r-pill);
+  border-radius: var(--pi-r-md);
   background: var(--pi-seg-track);
 }
 
@@ -1118,7 +1095,7 @@ body:has(.agent-planner) .page-bg {
   min-height: 38px;
   padding: 0.5rem 1.05rem;
   border: 0;
-  border-radius: var(--pi-r-pill);
+  border-radius: 7px;
   background: transparent;
   color: var(--ink-2);
   font: 500 0.875rem var(--font-sans);
@@ -1135,10 +1112,6 @@ body:has(.agent-planner) .page-bg {
   font-weight: 600;
   background: var(--pi-seg-active);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line-0);
-}
-
-.agent-planner > .planner-segment {
-  margin-bottom: 0.25rem;
 }
 
 .planner-presets {
@@ -1415,7 +1388,7 @@ body:has(.agent-planner) .page-bg {
 }
 
 .planner-source-details {
-  margin: 0;
+  margin: 1rem 0 0;
   padding: 1rem 1.375rem;
 }
 
@@ -1638,35 +1611,67 @@ body:has(.agent-planner) .page-bg {
 
 .planner-preset-card {
   position: relative;
-  padding: 0.875rem 0.875rem 0.875rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1rem;
   border: 1px solid var(--line-0);
   border-radius: var(--pi-r-md);
-  background: var(--surface-0);
+  background-color: var(--surface-0);
   color: var(--ink-0);
   text-align: left;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-standard);
 }
 
-.planner-preset-card:hover {
-  border-color: var(--line-1);
-  transform: translateY(-1px);
-  box-shadow: var(--pi-lift);
+.task-art {
+  width: 39px;
+  height: 39px;
+  margin-bottom: 0.875rem;
+  color: var(--ink-1);
+  transition: transform 180ms var(--ease-out), color 150ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .planner-preset-card:hover {
+    border-color: var(--ink-3);
+  }
+
+  .planner-preset-card:hover .task-art {
+    transform: translateY(-3px);
+  }
+}
+
+.planner-preset-card:active .task-art {
+  transform: translateY(1px);
 }
 
 .planner-preset-card strong {
   display: block;
-  padding-right: 1.25rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.35;
 }
 
 .planner-preset-card span {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.625rem;
   margin-top: 0.4rem;
   color: var(--ink-2);
-  font-size: 0.775rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+.planner-preset-card small {
+  min-height: 1.4em;
+  margin-top: auto;
+  color: var(--ink-1);
+  font: 500 0.75rem/1.4 var(--font-mono);
+}
+
+.planner-preset-card[aria-pressed='true'] small {
+  color: var(--signal-text);
 }
 
 .planner-preset-card::after {
@@ -1683,8 +1688,12 @@ body:has(.agent-planner) .page-bg {
 
 .planner-preset-card[aria-pressed='true'] {
   border-color: var(--signal);
-  background: color-mix(in srgb, var(--signal) 6%, var(--surface-0));
+  background-color: color-mix(in srgb, var(--signal) 7%, var(--surface-0));
   box-shadow: 0 0 0 1px var(--signal);
+}
+
+.planner-preset-card[aria-pressed='true'] .task-art {
+  color: var(--signal-text);
 }
 
 .planner-preset-card[aria-pressed='true']::after {
@@ -1903,9 +1912,33 @@ body:has(.agent-planner) .page-bg {
   overflow-wrap: anywhere;
 }
 
-.ticket-range p {
-  font-size: 0.75rem;
-  line-height: 1.5;
+.ticket-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.625rem;
+  font-size: 0.8rem;
+}
+
+.ticket-total strong,
+.measured-workbench .ticket-range output {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  color: #ae2c19;
+  overflow-wrap: anywhere;
+}
+
+.ticket-total ~ output {
+  font-size: 1.0625rem;
+  margin-block: 0.25rem;
+  letter-spacing: -0.025em;
+}
+
+.ticket-range + .ticket-note {
+  margin-top: 0.75rem;
 }
 
 /* Low, central, high on one line. */
@@ -2149,18 +2182,38 @@ body:has(.agent-planner) .page-bg {
 }
 
 @media (max-width: 1100px) {
+  .planner-method {
+    flex-basis: 320px;
+  }
+
   .agent-workbench {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 
-  .planner-tab-index {
-    display: none;
-  }
 }
 
 @media (max-width: 960px) {
+  .planner-model-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planner-model-card .planner-rate-source {
+    grid-area: auto;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 900px) {
   .planner-heading {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .planner-method {
+    flex-basis: auto;
+    width: 100%;
+    justify-items: start;
   }
 
   .planner-private {
@@ -2271,13 +2324,52 @@ body:has(.agent-planner) .page-bg {
   }
 }
 
-@media (max-width: 560px) {
+.planner-tab-compact {
+  display: none;
+}
+
+@container planner (max-width: 32rem) {
+  .planner-tab-full {
+    display: none;
+  }
+
+  .planner-tab-compact {
+    display: inline;
+  }
+
+  .planner-tabs button {
+    padding-inline: 0.25rem;
+  }
+
+  .planner-panel {
+    padding: 1rem;
+  }
+
+  .planner-mode-row .planner-segment {
+    width: 100%;
+  }
+
+  .planner-mode-row .planner-segment button {
+    flex: 1;
+  }
+
   .planner-task-presets {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .planner-preset-card {
-    padding: 0.75rem 0.875rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.875rem;
+    padding: 0.875rem 2.25rem 0.875rem 0.875rem;
+  }
+
+  .task-art {
+    grid-row: span 2;
+    align-self: center;
+    margin: 0;
+    width: 32px;
+    height: 32px;
   }
 
   .planner-preset-card span {
@@ -2286,6 +2378,16 @@ body:has(.agent-planner) .page-bg {
 }
 
 @media (max-width: 420px) {
+  .planner-method .planner-segment {
+    width: 100%;
+  }
+
+  .planner-method button {
+    flex: 1 0 auto;
+    padding-inline: 0.375rem;
+    font-size: 0.8125rem;
+  }
+
   .agent-field-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -2298,18 +2400,14 @@ body:has(.agent-planner) .page-bg {
   .planner-presets button {
     padding: 0.5rem 0.625rem;
   }
-
-  .agent-planner > .planner-segment {
-    display: flex;
-  }
-
-  .agent-planner > .planner-segment button {
-    flex: 1;
-    padding-inline: 0.5rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .planner-preset-card .task-art {
+    transform: none;
+    transition: none;
+  }
+
   .planner-ticket,
   .planner-panel,
   .ticket-led[data-busy='true']::before {
@@ -2356,7 +2454,7 @@ body:has(.agent-planner) .page-bg {
 .ms-field {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   min-height: 48px;
   border: 1px solid var(--line-1);
@@ -2418,7 +2516,14 @@ body:has(.agent-planner) .page-bg {
   border-radius: var(--pi-r-md) 0 0 var(--pi-r-md);
   background: transparent;
   color: var(--ink-0);
-  font: 500 0.9rem var(--font-sans);
+  font: 500 1rem var(--font-sans);
+  text-overflow: ellipsis;
+}
+
+.ms-field[data-open='false'] .ms-input::placeholder {
+  color: var(--ink-0);
+  font-weight: 600;
+  opacity: 1;
 }
 
 .ms-input::-webkit-search-cancel-button {
@@ -2431,12 +2536,13 @@ body:has(.agent-planner) .page-bg {
 }
 
 .ms-browse {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
   align-self: stretch;
-  margin: 5px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--line-0);
+  border: 0;
   border-radius: var(--pi-r-sm);
-  background: var(--surface-2);
+  background: transparent;
   color: var(--ink-1);
   font: 500 0.78rem var(--font-sans);
   cursor: pointer;
@@ -2467,17 +2573,19 @@ body:has(.agent-planner) .page-bg {
 .ms-rates {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.625rem;
+  gap: 0.5rem 0;
+  margin-top: 0.875rem;
 }
 
-.ms-rates span {
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--line-0);
-  border-radius: var(--pi-r-pill);
-  background: var(--surface-0);
+.ms-rates > span {
   color: var(--ink-1);
-  font: 500 0.72rem var(--font-mono);
+  font: 500 0.75rem var(--font-mono);
+}
+
+.ms-rates span + span {
+  border-left: 1px solid var(--line-1);
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
 }
 
 .ms-list {
@@ -2581,9 +2689,6 @@ body:has(.agent-planner) .page-bg {
 }
 
 .ms-kbd {
-  position: absolute;
-  top: 50%;
-  right: 5.4rem;
   display: grid;
   place-items: center;
   min-width: 1.4rem;
@@ -2594,7 +2699,6 @@ body:has(.agent-planner) .page-bg {
   border-radius: var(--pi-r-xs);
   color: var(--ink-2);
   font: 500 0.72rem/1 var(--font-mono);
-  transform: translateY(-50%);
   pointer-events: none;
 }
 
@@ -2711,7 +2815,7 @@ body:has(.agent-planner) .page-bg {
 .pi-hero {
   gap: 1.5rem;
   align-items: end;
-  padding-block: clamp(2.25rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 2.25rem);
+  padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(0.75rem, 1.5vw, 1.25rem);
   border: 0;
 }
 
@@ -2721,8 +2825,13 @@ body:has(.agent-planner) .page-bg {
 }
 
 .pi-hero .macro-heading {
-  max-width: 18ch;
-  margin-top: 0.875rem;
+  max-width: 32ch;
+  margin-top: 0;
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+}
+
+.pi-hero .data-label + .macro-heading {
+  margin-top: 0.75rem;
 }
 
 .pi-hero p {
@@ -2735,15 +2844,12 @@ body:has(.agent-planner) .page-bg {
 
 .pi-facts {
   display: grid;
-  gap: 0.5rem;
+  border-left: 1px solid var(--line-1);
 }
 
 .pi-facts dl {
   margin: 0;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--line-0);
-  border-radius: var(--pi-r-md);
-  background: var(--surface-1);
+  padding: 0.625rem 1.25rem;
 }
 
 .pi-facts dd {

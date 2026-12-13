@@ -3,6 +3,8 @@ import { AUTHOR_REF } from '../lib/author';
 import { OG_BASE, TWITTER_BASE } from '../lib/seo';
 import AgentPlannerClient from './agent-planner/planner-client';
 
+const description = 'Compare LLM API costs for a prompt, chat, or AI agent. Count tokens locally and estimate spending per request, per month, or per year.';
+
 const pageJsonLd = {
   '@context': 'https://schema.org',
   '@id': 'https://prompt-info.helloworldfirm.com/#webpage',
@@ -11,7 +13,8 @@ const pageJsonLd = {
   url: 'https://prompt-info.helloworldfirm.com/',
   isPartOf: { '@id': 'https://prompt-info.helloworldfirm.com/#website' },
   datePublished: '2026-04-21',
-  dateModified: '2026-10-16',
+  dateModified: '2026-12-13',
+  description,
   author: AUTHOR_REF,
   publisher: {
     '@type': 'Organization',
@@ -27,8 +30,7 @@ const pageJsonLd = {
 
 export const metadata: Metadata = {
   title: 'AI Workload Cost Calculator | Prompt Info',
-  description:
-    'Estimate model usage costs for a prompt, multi-turn session, or recurring workload. Free, private, and source-transparent.',
+  description,
   alternates: {
     canonical: 'https://prompt-info.helloworldfirm.com/',
   },
@@ -36,14 +38,12 @@ export const metadata: Metadata = {
     ...OG_BASE,
     url: 'https://prompt-info.helloworldfirm.com/',
     title: 'AI Workload Cost Calculator | Prompt Info',
-    description:
-      'Estimate model usage costs for a prompt, multi-turn session, or recurring workload.',
+    description,
   },
   twitter: {
     ...TWITTER_BASE,
     title: 'AI Workload Cost Calculator | Prompt Info',
-    description:
-      'Compare request, session, monthly, and annual AI workload costs.',
+    description,
   },
 };
 

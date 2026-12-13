@@ -1,6 +1,5 @@
 type TokenizerModule = {
-  encode: (text: string) => number[];
-  decode: (tokens: Iterable<number>) => string;
+  countTokens: (text: string) => number;
 };
 
 type TokenizerKey = 'o200k_base' | 'cl100k_base' | 'p50k_base' | 'p50k_edit' | 'r50k_base';
@@ -8,7 +7,6 @@ type TokenizeRequest = { requestId: number; tokenizer: TokenizerKey; prompt: str
 type TokenizeResponse = {
   requestId: number;
   count: number;
-  decoded: Array<{ id: number; text: string }>;
   error?: string;
 };
 
@@ -28,17 +26,14 @@ const workerScope = self as unknown as {
 workerScope.onmessage = async ({ data }) => {
   try {
     const tokenizer = await IMPORTERS[data.tokenizer]();
-    const tokens = tokenizer.encode(data.prompt);
     workerScope.postMessage({
       requestId: data.requestId,
-      count: tokens.length,
-      decoded: tokens.slice(0, 400).map(id => ({ id, text: tokenizer.decode([id]) })),
+      count: tokenizer.countTokens(data.prompt),
     });
   } catch (error) {
     workerScope.postMessage({
       requestId: data.requestId,
       count: 0,
-      decoded: [],
       error: error instanceof Error ? error.message : 'Tokenizer unavailable.',
     });
   }

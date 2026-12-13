@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ChevronsUpDown, Search, X } from 'lucide-react';
 import { fetchPricing, type PricingMap } from '../lib/fetchPricing';
 import { chooseDefaultModels } from '../lib/modelSelection';
 import { describeModelSearch, searchModels } from '../lib/modelSearch';
@@ -153,6 +154,7 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
       if (!input || input.offsetParent === null) return;
       event.preventDefault();
       input.focus();
+      setIsOpen(true);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -171,10 +173,6 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
         <div className="ms-field ms-loading" role="status" aria-live="polite">
           <span>Loading models</span>
         </div>
-        <div className="ms-meta" aria-hidden="true">
-          <span className="ms-skeleton">Selected: Provider: Model name</span>
-          <span className="ms-skeleton">Provider-diverse browse set · 12 of 400</span>
-        </div>
         <div className="ms-rates" aria-hidden="true">
           <span className="ms-skeleton">$0.00/M in</span>
           <span className="ms-skeleton">$0.00/M out</span>
@@ -188,13 +186,11 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
     return <div className="ms-empty-catalog">No models available. Check the pricing data source.</div>;
   }
 
+  const selection = label(selectedModel || (autoSelect ? optionList[0] : 'Custom inputs'));
   return (
     <div ref={containerRef} className="model-picker relative">
       <div className="ms-field" data-open={isOpen ? 'true' : 'false'}>
-        <svg className="ms-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
+        <Search className="ms-search-icon" aria-hidden="true" />
         <input
           ref={inputRef}
           id={inputId}
@@ -229,9 +225,13 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
               event.preventDefault();
               setActiveIndex(event.key === 'Home' ? 0 : Math.max(filteredModels.length - 1, 0));
             } else if (event.key === 'Tab') {
+              setQuery('');
               setIsOpen(false);
             } else if (event.key === 'Enter') {
-              if (isOpen && activeModel) {
+              if (!isOpen) {
+                event.preventDefault();
+                setIsOpen(true);
+              } else if (activeModel) {
                 event.preventDefault();
                 selectModel(activeModel);
               }
@@ -241,11 +241,12 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
               setIsOpen(false);
             }
           }}
-          placeholder="Search models"
+          placeholder={isOpen ? 'Search models' : selection}
+          title={selection}
           aria-keyshortcuts={shortcut}
           className="ms-input"
         />
-        {shortcut && !query && <kbd className="ms-kbd" aria-hidden="true">{shortcut}</kbd>}
+        {shortcut && !isOpen && <kbd className="ms-kbd" aria-hidden="true">{shortcut}</kbd>}
         <button
           type="button"
           onClick={() => {
@@ -260,12 +261,12 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
           className="ms-browse"
           aria-label={isOpen ? 'Close model results' : 'Open model results'}
         >
-          {isOpen ? 'Close' : 'Browse'}
+          {isOpen ? <X size={18} aria-hidden="true" /> : <ChevronsUpDown size={18} aria-hidden="true" />}
         </button>
       </div>
 
-      <div className="ms-meta">
-        <span id={`${inputId}-selected`}>Selected: <span className="ms-selected">{label(selectedModel || (autoSelect ? optionList[0] : "Custom inputs"))}</span></span>
+      <div className={isOpen ? 'ms-meta' : 'sr-only'}>
+        <span id={`${inputId}-selected`}>Selected: <span className="ms-selected">{selection}</span></span>
         <span data-testid="model-search-status" aria-live="polite">{describeModelSearch({ query, shown: filteredModels.length, total: totalMatches, catalogSize: optionList.length, curated: Boolean(pricing) })}</span>
       </div>
       {selectedEntry && (

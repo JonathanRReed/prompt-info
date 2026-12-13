@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { usePromptScenario } from '../../components/ScenarioProvider';
+import { useHydrated } from '../../components/useHydrated';
 import { clampPrompt, MAX_PROMPT_CHARACTERS } from '../../lib/promptLimits';
 import { toonScalar } from '../../lib/toonScalar';
 import { yamlScalar } from '../../lib/yamlScalar';
@@ -63,6 +64,7 @@ function buildFormats(prompt: string): FormatCard[] {
 
 export default function FormatComparisonPageClient() {
   const { scenario } = usePromptScenario();
+  const hydrated = useHydrated();
   const [prompt, setPrompt] = useState(() => scenario?.prompt || SAMPLE_PROMPT);
   const [selectedTokenizer, setSelectedTokenizer] = useState<FormatTokenizerKey>(() =>
     isFormatTokenizerKey(scenario?.tokenizer) ? scenario.tokenizer : 'o200k_base'
@@ -138,6 +140,7 @@ export default function FormatComparisonPageClient() {
         </div>
         <textarea
           id="format-prompt"
+          disabled={!hydrated}
           value={prompt}
           onChange={e => setPrompt(clampPrompt(e.target.value))}
           maxLength={MAX_PROMPT_CHARACTERS}
@@ -149,6 +152,7 @@ export default function FormatComparisonPageClient() {
             <label className="data-label" htmlFor="format-tokenizer">Tokenizer</label>
             <select
               id="format-tokenizer"
+              disabled={!hydrated}
               value={selectedTokenizer}
               onChange={event => setSelectedTokenizer(event.target.value as FormatTokenizerKey)}
               className="pi-select mt-2"

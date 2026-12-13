@@ -1,6 +1,9 @@
 'use client';
 import { lazy, Suspense, useEffect, useMemo, useState, useId, useRef } from 'react';
+import { Bot, LockKeyhole, MessageSquare } from 'lucide-react';
+import { TaskArt } from './task-art';
 import { usePromptScenario } from '../../components/ScenarioProvider';
+import { useHydrated } from '../../components/useHydrated';
 import ModelSelect from '../../components/ModelSelect';
 import { SourceStatus } from '../../components/workbench/SourceStatus';
 import { formatUsd } from '../../components/charts/chartFormat';
@@ -132,6 +135,7 @@ function varied(
 }
 
 export default function AgentPlannerClient() {
+  const hydrated = useHydrated();
   const { scenario: persisted, setScenario } = usePromptScenario();
   const [plan, setPlan] = useState<AgentPlan>(
     persisted?.planner?.plan ?? INITIAL,
@@ -519,6 +523,19 @@ export default function AgentPlannerClient() {
     [selected, catalog, effectivePlan, variance],
   );
   const primary = estimates.find((row) => row.name === active) ?? estimates[0];
+  const modelEntry = primary?.entry;
+  const examples = useMemo(
+    () => TASK_PRESETS.filter((preset) => preset.mode === mode).map((preset) => {
+      const estimate = modelEntry && estimateAgentRun(presetPlan(preset), modelEntry);
+      return {
+        preset,
+        price: estimate?.feasible && estimate.totalCost !== null
+          ? `Est. ${formatUsd(estimate.totalCost)}`
+          : estimate ? 'Check model limits' : '',
+      };
+    }),
+    [mode, modelEntry],
+  );
   const usable = estimates
     .filter((row) => row.expected.feasible && row.expected.totalCost !== null)
     .sort((a, b) => a.expected.totalCost! - b.expected.totalCost!);
@@ -670,7 +687,7 @@ export default function AgentPlannerClient() {
         { backgroundColor: 'rgba(227, 173, 85, 0.55)' },
         { backgroundColor: 'rgba(227, 173, 85, 0)' },
       ],
-      { duration: 700, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      { duration: 240, easing: 'ease-out' },
     );
   });
   useEffect(() => {
@@ -768,11 +785,11 @@ export default function AgentPlannerClient() {
   }
 
   const panels = [
-    'Task',
-    'Thinking',
-    'Run settings',
-    'Compare models',
-  ] as const;
+    { name: 'Task' },
+    { name: 'Thinking' },
+    { name: 'Run settings', compact: 'Settings' },
+    { name: 'Compare models', compact: 'Compare' },
+  ];
   const rangeLabel =
     loading && !catalog
       ? 'Loading prices…'
@@ -845,50 +862,37 @@ export default function AgentPlannerClient() {
     <div className="agent-planner">
       <header className="planner-heading">
         <div>
-          <ul className="planner-eyebrow" aria-label="About this calculator">
-            <li>Free, no account</li>
-            <li>Sourced, dated prices</li>
-            <li>Receipts you can share</li>
-          </ul>
-          <h1>
-            What will your AI task <em>cost</em>?
-          </h1>
+          <h1>AI cost calculator</h1>
           <p>
-            Set up a chat or an agent run. Compare the estimate before you
-            build.
+            Compare what different models charge for the same chat or agent run.
           </p>
         </div>
-        <span className="planner-private">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="4" y="11" width="16" height="10" rx="2" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </svg>
-          Calculated on your device
-        </span>
+        <div className="planner-method">
+          <div className="planner-segment" role="group" aria-label="Estimate method" inert={!hydrated}>
+            <button
+              type="button"
+              aria-pressed={usageMode === 'plan'}
+              onClick={() => setUsageMode('plan')}
+            >
+              Plan a task
+            </button>
+            <button
+              type="button"
+              aria-pressed={usageMode === 'measured'}
+              onClick={() => {
+                setHasOpenedMeasuredUsage(true);
+                setUsageMode('measured');
+              }}
+            >
+              Use actual token usage
+            </button>
+          </div>
+          <span className="planner-private">
+            <LockKeyhole size={14} aria-hidden="true" />
+            Calculated on your device
+          </span>
+        </div>
       </header>
-      <div
-        className="planner-segment"
-        role="group"
-        aria-label="Estimate method"
-      >
-        <button
-          type="button"
-          aria-pressed={usageMode === 'plan'}
-          onClick={() => setUsageMode('plan')}
-        >
-          Plan a task
-        </button>
-        <button
-          type="button"
-          aria-pressed={usageMode === 'measured'}
-          onClick={() => {
-            setHasOpenedMeasuredUsage(true);
-            setUsageMode('measured');
-          }}
-        >
-          Use actual token usage
-        </button>
-      </div>
       <div hidden={usageMode !== 'measured'}>
         {error && (
           <p className="agent-warning" role="alert">
@@ -952,16 +956,17 @@ export default function AgentPlannerClient() {
                 </p>
               )}
             </section>
-            <div className="planner-editor">
+            <div className="planner-editor" inert={!hydrated} aria-hidden={!hydrated}>
               <div
                 role="tablist"
                 aria-label="Planner sections"
                 className="planner-tabs"
               >
-                {panels.map((name, index) => (
+                {panels.map(({ name, compact }, index) => (
                   <button
                     type="button"
                     role="tab"
+                    aria-label={name}
                     id={`planner-tab-${index}`}
                     aria-controls={`planner-panel-${index}`}
                     aria-selected={panel === index}
@@ -986,10 +991,12 @@ export default function AgentPlannerClient() {
                       }
                     }}
                   >
-                    <span className="planner-tab-index" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    {name}
+                    {compact ? (
+                      <>
+                        <span className="planner-tab-full">{name}</span>
+                        <span className="planner-tab-compact">{compact}</span>
+                      </>
+                    ) : name}
                   </button>
                 ))}
               </div>
@@ -1000,13 +1007,10 @@ export default function AgentPlannerClient() {
                 aria-labelledby="planner-tab-0"
                 hidden={panel !== 0}
               >
-                <div className="planner-panel-title">
-                  <h2>What are you working on?</h2>
-                  <p>
-                    Choose a starting workload. The receipt updates immediately.
-                  </p>
-                </div>
                 <div className="planner-mode-row">
+                  <div className="planner-panel-title">
+                    <h2>Choose a starting point</h2>
+                  </div>
                   <div
                     className="planner-segment"
                     role="group"
@@ -1018,6 +1022,7 @@ export default function AgentPlannerClient() {
                       onClick={() => changeMode('chat')}
                       title="User-led exchanges"
                     >
+                      <MessageSquare size={16} aria-hidden="true" />
                       Chat
                     </button>
                     <button
@@ -1026,6 +1031,7 @@ export default function AgentPlannerClient() {
                       onClick={() => changeMode('agent')}
                       title="Goal-directed model calls"
                     >
+                      <Bot size={17} aria-hidden="true" />
                       Agent
                     </button>
                   </div>
@@ -1033,12 +1039,13 @@ export default function AgentPlannerClient() {
                     className="planner-task-presets"
                     aria-label="Starting assumptions"
                   >
-                    {TASK_PRESETS.filter((preset) => preset.mode === mode).map(
-                      (preset) => (
+                    {examples.map(
+                      ({ preset, price }) => (
                         <button
                           className="planner-preset-card"
                           aria-label={preset.name}
-                          aria-pressed={presetId === preset.id}
+                          aria-describedby={`example-${preset.id}`}
+                          aria-pressed={inputMode === 'estimate' && presetId === preset.id}
                           key={preset.id}
                           type="button"
                           onClick={() => {
@@ -1047,8 +1054,12 @@ export default function AgentPlannerClient() {
                             setInputMode('estimate');
                           }}
                         >
+                          <TaskArt id={preset.id} />
                           <strong>{preset.name}</strong>
-                          <span>{preset.description}</span>
+                          <span id={`example-${preset.id}`}>
+                            {preset.description}
+                            <small>{price}</small>
+                          </span>
                         </button>
                       ),
                     )}
@@ -1882,6 +1893,12 @@ export default function AgentPlannerClient() {
                 <p>{workloadLabel}</p>
               </div>
               <div className="ticket-range">
+                <p className="ticket-total">
+                  Central estimate:
+                  <strong data-testid="agent-run-total">
+                    {ready ? formatUsd(cost) : 'Unavailable'}
+                  </strong>
+                </p>
                 <span>
                   Estimated range per{' '}
                   {mode === 'chat' ? 'conversation' : 'task'}
@@ -1914,12 +1931,6 @@ export default function AgentPlannerClient() {
                     </div>
                   </div>
                 )}
-                <p>
-                  Central estimate:{' '}
-                  <strong data-testid="agent-run-total">
-                    {ready ? formatUsd(cost) : 'Unavailable'}
-                  </strong>
-                </p>
               </div>
               <p className="ticket-note">
                 {number(primary?.expected.inputTokens ?? 0)} input tokens +{' '}
@@ -2118,10 +2129,10 @@ export default function AgentPlannerClient() {
           data-hidden={receiptInView ? 'true' : undefined}
         >
           <a href="#agent-price">
-            {rangeLabel}
+            {ready ? formatUsd(cost) : rangeLabel}
             <span>View receipt</span>
           </a>
-          <button type="button" onClick={() => selectPanel(3, true)}>
+          <button type="button" disabled={!hydrated} onClick={() => selectPanel(3, true)}>
             Compare
           </button>
         </div>

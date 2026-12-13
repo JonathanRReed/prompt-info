@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { OG_BASE, TWITTER_BASE } from '../../lib/seo';
 import TokenEfficiencyPageClient from './page-client';
 
-
+const description = 'Compare the cost of the same task across LLMs. Adjust answer length and thinking tokens to see when a lower price per token costs more per task.';
 
 const pageJsonLd = {
   '@context': 'https://schema.org',
@@ -14,7 +14,8 @@ const pageJsonLd = {
   url: 'https://prompt-info.helloworldfirm.com/token-efficiency/',
   isPartOf: { '@id': 'https://prompt-info.helloworldfirm.com/#website' },
   datePublished: '2026-08-29',
-  dateModified: '2026-10-15',
+  dateModified: '2026-12-13',
+  description,
   author: AUTHOR_REF,
   publisher: {
     '@type': 'Organization',
@@ -25,8 +26,7 @@ const pageJsonLd = {
 
 export const metadata: Metadata = {
   title: 'LLM Token Efficiency Comparison',
-  description:
-    'Compare model rates and editable output lengths. Explore how visible answers and thinking tokens change a task’s API cost.',
+  description,
   alternates: {
     canonical: 'https://prompt-info.helloworldfirm.com/token-efficiency/',
   },
@@ -34,14 +34,12 @@ export const metadata: Metadata = {
     ...OG_BASE,
     url: 'https://prompt-info.helloworldfirm.com/token-efficiency/',
     title: 'LLM Token Efficiency Comparison',
-    description:
-      'Why a cheaper per-token model can cost more per task: compare verbosity, tokens per task, and effective cost per task.',
+    description,
   },
   twitter: {
     ...TWITTER_BASE,
     title: 'LLM Token Efficiency Comparison',
-    description:
-      'Why a cheaper per-token model can cost more per task: compare verbosity, tokens per task, and cost per task.',
+    description,
   },
 };
 
@@ -52,16 +50,11 @@ export default function TokenEfficiencyPage() {
 
       <section className="pi-shell pi-hero flex">
         <div className="pi-hero-copy flex w-full flex-col justify-end">
-          <p className="data-label text-signal-text">Output tradeoffs</p>
-          <h1 className="macro-heading mt-3 max-w-6xl text-[clamp(2.2rem,4vw,4rem)]">
+          <h1 className="macro-heading">
             Output length changes the bill.
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-rose-subtle sm:text-lg">
-            Cost per task combines the input, the output rate, and how many output tokens a model uses for your work.
-            A lower token price can still produce a higher total when the response is longer.
-          </p>
-          <p className="mt-6 text-xs font-medium text-rose-muted">
-            The source and date of the model rates appear below.
+          <p className="mt-2 max-w-3xl text-base leading-7 text-rose-subtle sm:text-lg">
+            A model can charge less per token and still cost more if it writes a longer answer.
           </p>
         </div>
       </section>

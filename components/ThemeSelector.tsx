@@ -1,12 +1,15 @@
 'use client';
 
 import { useTheme } from './ThemeProvider';
+import { useHydrated } from './useHydrated';
 
 export default function ThemeSelector() {
   const { toggleTheme } = useTheme();
+  const hydrated = useHydrated();
   return (
     <button
       type="button"
+      disabled={!hydrated}
       onClick={toggleTheme}
       className="eco-icon-btn eco-theme-toggle"
       aria-label="Toggle light and dark theme"
