@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePromptScenario } from '../../components/ScenarioProvider';
 import { useHydrated } from '../../components/useHydrated';
+import { useTokenCounts } from '../../components/useTokenCounts';
 import { clampPrompt, MAX_PROMPT_CHARACTERS } from '../../lib/promptLimits';
 import { toonScalar } from '../../lib/toonScalar';
 import { yamlScalar } from '../../lib/yamlScalar';
@@ -15,11 +16,6 @@ type FormatCard = {
   description: string;
   content: string;
 };
-
-type TokenizerState =
-  | { status: 'loading' }
-  | { status: 'ready'; source: FormatCard[]; tokenizer: FormatTokenizerKey; counts: Record<string, number> }
-  | { status: 'error' };
 
 const FORMAT_TOKENIZERS = [
   { key: 'o200k_base', label: 'o200k_base', description: 'OpenAI-style estimate; newer models may differ' },
@@ -69,7 +65,6 @@ export default function FormatComparisonPageClient() {
   const [selectedTokenizer, setSelectedTokenizer] = useState<FormatTokenizerKey>(() =>
     isFormatTokenizerKey(scenario?.tokenizer) ? scenario.tokenizer : 'o200k_base'
   );
-  const [tokenizer, setTokenizer] = useState<TokenizerState>({ status: 'loading' });
   const [copyStatus, setCopyStatus] = useState<{ key: string; state: 'copied' | 'error' } | null>(null);
   const cards = useMemo(() => buildFormats(prompt), [prompt]);
 
@@ -88,28 +83,8 @@ export default function FormatComparisonPageClient() {
     if (isFormatTokenizerKey(scenario?.tokenizer)) setSelectedTokenizer(scenario.tokenizer);
   }, [scenario?.prompt, scenario?.tokenizer]);
 
-  useEffect(() => {
-    let worker: Worker | undefined;
-    let cancelled = false;
-    setTokenizer({status:'loading'});
-    const timeout=window.setTimeout(()=>{worker?.terminate();if(!cancelled)setTokenizer({status:'error'});},15000);
-    try {
-      worker=new Worker(new URL('../../workers/tokenizer.worker.ts',import.meta.url),{type:'module'});
-      const counts:Record<string,number>={};
-      worker.onmessage=event=>{
-        if(cancelled)return;
-        const card=cards[event.data.requestId];
-        if(event.data.error || !card || !Number.isInteger(event.data.count) || event.data.count<0){window.clearTimeout(timeout);worker?.terminate();setTokenizer({status:'error'});return;}
-        counts[card.key]=event.data.count;
-        if(Object.keys(counts).length===cards.length){window.clearTimeout(timeout);setTokenizer({status:'ready',source:cards,tokenizer:selectedTokenizer,counts});worker?.terminate();}
-      };
-      worker.onerror=()=>{window.clearTimeout(timeout);worker?.terminate();if(!cancelled)setTokenizer({status:'error'});};
-      cards.forEach((card,requestId)=>worker!.postMessage({requestId,tokenizer:selectedTokenizer,prompt:card.content}));
-    } catch {window.clearTimeout(timeout);setTokenizer({status:'error'});}
-    return ()=>{cancelled=true;window.clearTimeout(timeout);worker?.terminate();};
-  },[cards,selectedTokenizer]);
-
-  const tokenCounts=tokenizer.status==='ready' && tokenizer.source===cards && tokenizer.tokenizer===selectedTokenizer ? tokenizer.counts : null;
+  const prompts = useMemo(() => Object.fromEntries(cards.map(card => [card.key, card.content])), [cards]);
+  const tokenCounts = useTokenCounts(prompts, selectedTokenizer, 15000);
   const rawPromptTokens=tokenCounts?.plain ?? null;
 
   const minTokens = tokenCounts
@@ -207,7 +182,7 @@ export default function FormatComparisonPageClient() {
               ))}
           </div>
         ) : (
-          <p className="chart-empty">{tokenizer.status === 'error' ? 'Token counting was unavailable or took too long. Try a smaller prompt or select another tokenizer.' : 'Counting locally…'}</p>
+          <p className="chart-empty">{tokenCounts === null ? 'Token counting was unavailable or took too long. Try a smaller prompt or select another tokenizer.' : 'Counting locally…'}</p>
         )}
       </section>
 
@@ -251,7 +226,7 @@ export default function FormatComparisonPageClient() {
                 <span className="font-bold text-rose-text tabular-nums">
                   {tokens !== undefined
                     ? `${tokens.toLocaleString()} tokens`
-                    : tokenizer.status === 'error' ? 'tokens unavailable' : 'counting…'}
+                    : tokenCounts === null ? 'tokens unavailable' : 'counting…'}
                 </span>
                 <span className="text-rose-muted tabular-nums">{bytes.toLocaleString()} bytes</span>
                 {netTokenDifference !== null && <span className="text-rose-muted tabular-nums">{netTokenDifference > 0 ? '+' : ''}{netTokenDifference.toLocaleString()} net tokens vs raw</span>}

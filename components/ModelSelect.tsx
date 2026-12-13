@@ -55,6 +55,9 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
   const isLoading = externalLoading ?? (shouldFetch && loading);
   const selectedModel = value && optionList.includes(value) ? value : '';
   const { filteredModels, totalMatches } = useMemo(() => {
+    if (!isOpen && selectedModel) {
+      return { filteredModels: [], totalMatches: optionList.length };
+    }
     if (query.trim()) {
       const search = searchModels(optionList, query, modelLabels);
       return { filteredModels: search.results, totalMatches: search.total };
@@ -64,7 +67,7 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
       : optionList.slice(0, 12);
     const browse = curated.length > 0 ? curated : optionList.slice(0, 12);
     return { filteredModels: browse, totalMatches: optionList.length };
-  }, [optionList, pricing, query, modelLabels]);
+  }, [isOpen, selectedModel, optionList, pricing, query, modelLabels]);
   const label = (model: string) => modelLabels?.[model] ?? model;
   const listRef = useRef<HTMLDivElement>(null);
   const activeModel = filteredModels[activeIndex] ?? filteredModels[0] ?? '';
@@ -118,7 +121,7 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
   useEffect(() => {
     if (!isOpen || query) return;
     const current = filteredModels.indexOf(selectedModel);
-    if (current > 0) setActiveIndex(current);
+    setActiveIndex(Math.max(0, current));
   }, [isOpen, query, filteredModels, selectedModel]);
 
   useEffect(() => {
@@ -267,7 +270,7 @@ function ModelSelect({ onChange, value, id, models: externalModels, loading: ext
 
       <div className={isOpen ? 'ms-meta' : 'sr-only'}>
         <span id={`${inputId}-selected`}>Selected: <span className="ms-selected">{selection}</span></span>
-        <span data-testid="model-search-status" aria-live="polite">{describeModelSearch({ query, shown: filteredModels.length, total: totalMatches, catalogSize: optionList.length, curated: Boolean(pricing) })}</span>
+        <span data-testid="model-search-status" aria-live="polite">{isOpen && describeModelSearch({ query, shown: filteredModels.length, total: totalMatches, catalogSize: optionList.length, curated: Boolean(pricing) })}</span>
       </div>
       {selectedEntry && (
         <div className="ms-rates">

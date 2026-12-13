@@ -37,6 +37,7 @@ export default function TokenEfficiencyPageClient() {
   const hydrated = useHydrated();
   const { scenario } = usePromptScenario();
   const [catalog, setCatalog] = useState<PricingCatalogResponse | null>(null);
+  const models = useMemo(() => Object.keys(catalog?.data ?? {}), [catalog]);
   const [error, setError] = useState('');
   const [request, setRequest] = useState(0);
   const [rows, setRows] = useState<Row[]>(INITIAL);
@@ -47,7 +48,7 @@ export default function TokenEfficiencyPageClient() {
   useEffect(() => {
     let cancelled = false;
     setError('');
-    fetchPricing()
+    fetchPricing({ refresh: request > 0 })
       .then((response) => {
         if (cancelled) return;
         setCatalog(response);
@@ -352,7 +353,7 @@ export default function TokenEfficiencyPageClient() {
               </label>
               <ModelSelect
                 id={`efficiency-model-${row.key}`}
-                models={Object.keys(catalog?.data ?? {})}
+                models={models}
                 pricing={catalog?.data}
                 value={row.name}
                 loading={!catalog && !error}

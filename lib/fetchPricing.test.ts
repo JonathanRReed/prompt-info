@@ -25,6 +25,18 @@ const catalog = {
 } satisfies PricingCatalogResponse;
 
 describe('fetchPricing', () => {
+  test('normal visits respect HTTP caching but refresh bypasses and replaces the cached catalog', async () => {
+    const modes: RequestCache[] = [];
+    globalThis.fetch = (async (_input, init) => {
+      modes.push(init?.cache ?? 'default');
+      return Response.json(catalog);
+    }) as typeof fetch;
+
+    await fetchPricing();
+    await fetchPricing({ refresh: true });
+    expect(modes).toEqual(['default', 'reload']);
+  });
+
   test('returns the validated same-origin catalog with provenance', async () => {
     const requests: string[] = [];
     globalThis.fetch = (async input => {

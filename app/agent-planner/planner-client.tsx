@@ -1,9 +1,10 @@
 'use client';
-import { lazy, Suspense, useEffect, useMemo, useState, useId, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useId, useRef } from 'react';
 import { Bot, LockKeyhole, MessageSquare } from 'lucide-react';
 import { TaskArt } from './task-art';
 import { usePromptScenario } from '../../components/ScenarioProvider';
 import { useHydrated } from '../../components/useHydrated';
+import { useTokenCounts } from '../../components/useTokenCounts';
 import ModelSelect from '../../components/ModelSelect';
 import { SourceStatus } from '../../components/workbench/SourceStatus';
 import { formatUsd } from '../../components/charts/chartFormat';
@@ -204,11 +205,6 @@ export default function AgentPlannerClient() {
     persisted?.prompt ? 'paste' : 'estimate',
   );
   const [prompt, setPrompt] = useState(persisted?.prompt ?? '');
-  const [counted, setCounted] = useState<{
-    text: string;
-    count: number;
-  } | null>(null);
-  const [tokenError, setTokenError] = useState('');
   const [copied, setCopied] = useState('');
   // The link state currently applied. `key` names its source so a section
   // anchor (which changes the hash but not the source) never re-imports.
@@ -218,11 +214,14 @@ export default function AgentPlannerClient() {
   });
   const pricingData = useRef<PricingCatalogResponse['data'] | null>(null);
   // Every user change to the comparison or the priced model goes through here.
-  function editSelection(nextSelected: string[], nextActive: string) {
+  const editSelection = useCallback((nextSelected: string[], nextActive: string) => {
     setSelection((current) =>
       chooseSelection(current, nextSelected, nextActive),
     );
-  }
+  }, []);
+  const selectPrimary = useCallback((name: string) => {
+    editSelection(selected.includes(name) ? selected : [name, ...selected], name);
+  }, [editSelection, selected]);
   // An import (or the first price load for a link or ?model=) chooses models.
   // Anything else, including every price refresh (`keepCurrent`), re-applies
   // the current selection to the new catalog.
@@ -368,7 +367,7 @@ export default function AgentPlannerClient() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchPricing()
+    fetchPricing({ refresh: request > 0 })
       .then((result) => {
         if (cancelled) return;
         setCatalog(result);
@@ -394,58 +393,12 @@ export default function AgentPlannerClient() {
     };
   }, [request]);
 
-  useEffect(() => {
-    if (inputMode !== 'paste' || !prompt) return;
-    let worker: Worker | undefined;
-    let cancelled = false;
-    setTokenError('');
-    const timeout = window.setTimeout(() => {
-      worker?.terminate();
-      if (!cancelled)
-        setTokenError(
-          'Counting took too long. Use a smaller prompt or an estimated token count.',
-        );
-    }, 10000);
-    try {
-      worker = new Worker(
-        new URL('../../workers/tokenizer.worker.ts', import.meta.url),
-        { type: 'module' },
-      );
-      worker.onmessage = (event) => {
-        if (cancelled) return;
-        window.clearTimeout(timeout);
-        if (event.data.error || !Number.isFinite(event.data.count))
-          setTokenError(
-            'Token count unavailable. You can still enter an estimate.',
-          );
-        else setCounted({ text: prompt, count: event.data.count });
-        worker?.terminate();
-      };
-      worker.onerror = () => {
-        window.clearTimeout(timeout);
-        if (!cancelled)
-          setTokenError('Token count unavailable. Switch to estimated input.');
-        worker?.terminate();
-      };
-      worker.postMessage({ requestId: 1, tokenizer: 'o200k_base', prompt });
-    } catch {
-      window.clearTimeout(timeout);
-      setTokenError(
-        'Token counting is unavailable. Switch to estimated input.',
-      );
-    }
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-      worker?.terminate();
-    };
-  }, [prompt, inputMode]);
-
-  const counting =
-    inputMode === 'paste' &&
-    prompt !== '' &&
-    counted?.text !== prompt &&
-    !tokenError;
+  const prompts = useMemo(
+    () => inputMode === 'paste' && prompt ? { task: prompt } : null,
+    [inputMode, prompt],
+  );
+  const counts = useTokenCounts(prompts, 'o200k_base', 10000);
+  const counting = prompts !== null && counts === undefined;
   const effectivePlan = useMemo(
     () => ({
       ...plan,
@@ -454,11 +407,9 @@ export default function AgentPlannerClient() {
           ? plan.taskTokens
           : prompt === ''
             ? 0
-            : counted?.text === prompt
-              ? counted.count
-              : NaN,
+            : counts?.task ?? NaN,
     }),
-    [plan, inputMode, prompt, counted],
+    [plan, inputMode, prompt, counts],
   );
   const sharedState = useMemo(
     () => ({
@@ -486,17 +437,20 @@ export default function AgentPlannerClient() {
       budgetEnabled,
     ],
   );
-  // Stable per catalog and selection, so each ModelSelect ranks its browse
-  // list once rather than on every planner render.
+  // Keep the hidden comparison pickers idle during prompt and numeric edits.
   const models = useMemo(() => Object.keys(catalog?.data ?? {}), [catalog]);
   const comparisonOptions = useMemo(
     () =>
-      selected.map((name) =>
-        models.filter(
+      selected.map((name, index) => ({
+        models: models.filter(
           (candidate) => candidate === name || !selected.includes(candidate),
         ),
-      ),
-    [models, selected],
+        onChange: (value: string) => editSelection(
+          selected.map((item, i) => i === index ? value : item),
+          active === name ? value : active,
+        ),
+      })),
+    [models, selected, active, editSelection],
   );
   const estimates = useMemo(
     () =>
@@ -924,12 +878,7 @@ export default function AgentPlannerClient() {
                 models={models}
                 pricing={catalog?.data}
                 loading={loading}
-                onChange={(name) => {
-                  editSelection(
-                    selected.includes(name) ? selected : [name, ...selected],
-                    name,
-                  );
-                }}
+                onChange={selectPrimary}
               />
               {!catalog && (
                 <p className="planner-rate-source" aria-hidden="true">
@@ -1095,11 +1044,12 @@ export default function AgentPlannerClient() {
                       placeholder="Paste your task or document. It stays on your device."
                     />
                     <small role="status">
-                      {tokenError ||
-                        (!prompt
+                      {counts === null
+                        ? 'Token count unavailable. Try a smaller prompt or switch to estimated input.'
+                        : (!prompt
                           ? 'Counted locally. Nothing is uploaded.'
-                          : counted?.text === prompt
-                            ? `${number(counted.count)} tokens using o200k_base. Other tokenizers may differ.`
+                          : counts
+                            ? `${number(counts.task)} ${counts.task === 1 ? 'token' : 'tokens'} using o200k_base. Other tokenizers may differ.`
                             : 'Counting locally…')}
                     </small>
                   </div>
@@ -1633,17 +1583,10 @@ export default function AgentPlannerClient() {
                       <ModelSelect
                         id={`agent-model-${index}`}
                         value={name}
-                        models={comparisonOptions[index]}
+                        models={comparisonOptions[index].models}
                         pricing={catalog?.data}
                         loading={loading}
-                        onChange={(value) => {
-                          editSelection(
-                            selected.map((item, i) =>
-                              i === index ? value : item,
-                            ),
-                            active === name ? value : active,
-                          );
-                        }}
+                        onChange={comparisonOptions[index].onChange}
                       />
                     </div>
                   ))}

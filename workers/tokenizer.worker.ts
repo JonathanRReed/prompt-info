@@ -2,12 +2,11 @@ type TokenizerModule = {
   countTokens: (text: string) => number;
 };
 
-type TokenizerKey = 'o200k_base' | 'cl100k_base' | 'p50k_base' | 'p50k_edit' | 'r50k_base';
-type TokenizeRequest = { requestId: number; tokenizer: TokenizerKey; prompt: string };
-type TokenizeResponse = {
+export type TokenizerKey = 'o200k_base' | 'cl100k_base' | 'p50k_base' | 'p50k_edit' | 'r50k_base';
+type TokenizeRequest = { requestId: number; tokenizer: TokenizerKey; prompts: Record<string, string> };
+export type TokenizeResponse = {
   requestId: number;
-  count: number;
-  error?: string;
+  counts: Record<string, number> | null;
 };
 
 const IMPORTERS: Record<TokenizerKey, () => Promise<TokenizerModule>> = {
@@ -26,15 +25,11 @@ const workerScope = self as unknown as {
 workerScope.onmessage = async ({ data }) => {
   try {
     const tokenizer = await IMPORTERS[data.tokenizer]();
-    workerScope.postMessage({
-      requestId: data.requestId,
-      count: tokenizer.countTokens(data.prompt),
-    });
-  } catch (error) {
-    workerScope.postMessage({
-      requestId: data.requestId,
-      count: 0,
-      error: error instanceof Error ? error.message : 'Tokenizer unavailable.',
-    });
+    const counts = Object.fromEntries(
+      Object.entries(data.prompts).map(([key, text]) => [key, tokenizer.countTokens(text)]),
+    );
+    workerScope.postMessage({ requestId: data.requestId, counts });
+  } catch {
+    workerScope.postMessage({ requestId: data.requestId, counts: null });
   }
 };

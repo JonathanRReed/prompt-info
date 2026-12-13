@@ -10,14 +10,14 @@ export type { PricingCatalogResponse } from './pricingCatalog';
 // "checking model rates" forever with no models to pick.
 export const CLIENT_PRICING_TIMEOUT_MS = 15_000;
 
-type FetchPricingOptions = { timeoutMs?: number };
+type FetchPricingOptions = { timeoutMs?: number; refresh?: boolean };
 
-export async function fetchPricing({ timeoutMs = CLIENT_PRICING_TIMEOUT_MS }: FetchPricingOptions = {}): Promise<PricingCatalogResponse> {
+export async function fetchPricing({ timeoutMs = CLIENT_PRICING_TIMEOUT_MS, refresh = false }: FetchPricingOptions = {}): Promise<PricingCatalogResponse> {
   for (const endpoint of ['/api/pricing', '/api/pricing/']) {
     const result = await fetchJsonWithTimeout(
       (input, init) => fetch(input, init),
       endpoint,
-      { headers: { Accept: 'application/json' }, cache: 'no-store' },
+      { headers: { Accept: 'application/json' }, cache: refresh ? 'reload' : 'default' },
       timeoutMs,
     );
     if (result.ok && isCatalogEnvelope(result.body, isPricingMap)) {

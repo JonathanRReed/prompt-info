@@ -72,6 +72,20 @@ test('keeps pasted prompt text out of every network request', async ({ page }) =
   expect(requests.some(request => request.postData?.includes(sentinel))).toBe(false);
 });
 
+test('rapid prompt edits reuse the tokenizer and only show the latest count', async ({ page }) => {
+  let workers = 0;
+  page.on('worker', () => workers++);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Paste your prompt', exact: true }).click();
+  const prompt = page.getByLabel('Task prompt', { exact: true });
+  await prompt.fill('hello world');
+  await expect(page.getByText(/^2 tokens using o200k_base/)).toBeVisible();
+  await prompt.fill('A much longer prompt. '.repeat(1000));
+  await prompt.fill('hello');
+  await expect(page.getByText(/^1 token using o200k_base/)).toBeVisible();
+  expect(workers).toBe(1);
+});
+
 test('supports keyboard access to the model browser and evidence disclosures', async ({ page }) => {
   await page.goto('/');
 

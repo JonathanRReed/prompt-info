@@ -1,6 +1,6 @@
 'use client';
 import { importUsage, UnsupportedUsageError } from '../../lib/importUsage';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ModelSelect from '../../components/ModelSelect';
 import { chooseDefaultModels } from '../../lib/modelSelection';
 import { formatUsd } from '../../components/charts/chartFormat';
@@ -45,15 +45,17 @@ export default function MeasuredUsage({
   const name = model || initialModel;
   const entry = catalog?.data[name];
   const estimate = entry && !importFailed ? priceMeasuredUsage(rows, entry) : null;
-  const alternatives = Object.keys(catalog?.data ?? {}).filter(
-    (candidate) => candidate !== name,
+  const models = useMemo(() => Object.keys(catalog?.data ?? {}), [catalog]);
+  const alternatives = useMemo(
+    () => models.filter((candidate) => candidate !== name),
+    [models, name],
   );
-  const comparisonName =
-    comparison !== name && alternatives.includes(comparison)
+  const comparisonName = useMemo(
+    () => alternatives.includes(comparison)
       ? comparison
-      : catalog
-        ? (chooseDefaultModels(alternatives, catalog.data, 1)[0] ?? '')
-        : '';
+      : catalog ? (chooseDefaultModels(alternatives, catalog.data, 1)[0] ?? '') : '',
+    [alternatives, catalog, comparison],
+  );
   const other =
     !importFailed && comparisonName && catalog?.data[comparisonName]
       ? priceMeasuredUsage(rows, catalog.data[comparisonName])
@@ -96,7 +98,7 @@ export default function MeasuredUsage({
             <ModelSelect
               id="measured-model"
               value={name}
-              models={Object.keys(catalog?.data ?? {})}
+                models={models}
               pricing={catalog?.data}
               loading={!catalog}
               onChange={(value) => {
