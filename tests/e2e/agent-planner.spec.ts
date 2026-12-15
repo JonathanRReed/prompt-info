@@ -220,3 +220,18 @@ test('actual usage is token-first, variable per request, and survives switching 
   await expect(page.getByTestId('measured-total')).toHaveText('Unavailable');
   await expect(page.getByRole('button', { name: 'Copy usage receipt' })).toBeDisabled();
 });
+
+test('both receipts show the fallback pricing date and keep the review link separate', async ({ page }) => {
+  await page.route(/\/api\/pricing\/?$/, route => route.fulfill({ json: {
+    ...catalog, source: 'bundled-static', freshness: 'static', isFallback: true,
+  } }));
+  await page.goto('/');
+  const source = page.locator('.ticket-source:visible');
+  await expect(source).toContainText('Price snapshot · Oct 16, 2026');
+  const review = page.getByRole('link', { name: 'One-workflow review by Hello.World' });
+  await expect(review).toHaveAttribute('href', 'https://helloworldfirm.com/');
+  await expect(review).toHaveAttribute('rel', /noreferrer/);
+  await page.getByRole('button', { name: 'Use actual token usage' }).click();
+  await expect(page.getByTestId('measured-total')).toBeVisible();
+  await expect(source).toContainText('Price snapshot · Oct 16, 2026');
+});

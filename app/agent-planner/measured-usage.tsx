@@ -27,9 +27,11 @@ const FIELDS: [keyof MeasuredRequest, string][] = [
 export default function MeasuredUsage({
   catalog,
   initialModel,
+  rateLabel,
 }: {
   catalog: PricingCatalogResponse | null;
   initialModel: string;
+  rateLabel: string;
 }) {
   const [rows, setRows] = useState<(MeasuredRequest & { id: number })[]>([
     { ...EMPTY, id: 1 },
@@ -62,7 +64,7 @@ export default function MeasuredUsage({
       : null;
   const input = rows.reduce((sum, row) => sum + row.input, 0);
   const output = rows.reduce((sum, row) => sum + row.output, 0);
-  const receipt = `Prompt Info: observed usage repriced\n${name}\n${rows.length} requests\nInput: ${input} tokens\nOutput including thinking: ${output} tokens\nCost at current catalog rates: ${formatUsd(estimate?.total ?? null)}\nModel token charges only. This is not a provider invoice.`;
+  const receipt = `Prompt Info: observed usage repriced\n${name}\n${rows.length} requests\nInput: ${input} tokens\nOutput including thinking: ${output} tokens\n${rateLabel}\nEstimated cost: ${formatUsd(estimate?.total ?? null)}\nModel token charges only. This is not a provider invoice.`;
   // Catalog/initial-model updates can change the receipt without an input event.
   useEffect(() => {
     copyGeneration.current += 1;
@@ -344,11 +346,7 @@ export default function MeasuredUsage({
                 ? 'Import failed. Previous rows are kept for editing, but their receipt is hidden. Import supported usage or edit the rows to calculate again.'
                 : 'These counts are priced directly. An unknown thinking split does not change the total output charge.'}
             </p>
-            <p className="ticket-source">
-              {catalog?.freshness === 'live'
-                ? 'Live catalog rates'
-                : 'Dated catalog rates; check the source before budgeting.'}
-            </p>
+            <p className="ticket-source">{rateLabel}{catalog?.isFallback && '. Check current prices.'}</p>
             <div className="ticket-barcode" aria-hidden="true" />
             <p className="ticket-footer">Model tokens only · No charges made</p>
           </div>

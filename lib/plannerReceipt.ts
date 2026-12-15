@@ -14,6 +14,7 @@ export function downloadPlannerReceipt(data: {
   items: string[][];
   monthly?: string;
   workload: string;
+  rateLabel: string;
 }) {
   const scale = 2;
   const width = 760;
@@ -107,6 +108,8 @@ export function downloadPlannerReceipt(data: {
   rule(notesTop);
   text('Editable workload scenarios, not guaranteed bounds.', left, notesTop + 38, `400 14px ${MONO}`, MUTED);
   text('API usage only. Tool services and other fees are extra.', left, notesTop + 62, `400 14px ${MONO}`, MUTED);
+
+  text(data.rateLabel, left, notesTop + 86, `400 14px ${MONO}`, MUTED);
 
   const barcodeX = width / 2 - 90;
   const pattern = [2, 2, 1, 3, 4, 2, 1, 4, 2, 1, 3, 2, 1, 2, 4, 1, 2, 3, 1, 2, 2, 4, 1, 3, 2, 1, 2, 3, 1, 4];

@@ -43,6 +43,18 @@ import { clampPrompt } from '../../lib/promptLimits';
 import { resolvePlanNavigation } from '../../lib/planNavigation';
 import { followPlanAnchor } from '../../lib/planAnchorNavigation';
 
+const RATE_LABELS = {
+  live: 'Live rates',
+  cached: 'Cached rates',
+  static: 'Price snapshot',
+};
+const pricingDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 const MeasuredUsage = lazy(() => import('./measured-usage'));
 
 type WorkMode = 'chat' | 'agent';
@@ -751,6 +763,9 @@ export default function AgentPlannerClient() {
         ? `${formatUsd(Math.min(...scenarioCosts))} – ${formatUsd(Math.max(...scenarioCosts))}`
         : 'Unavailable';
   const workloadLabel = `${number(plan.workers ?? 1)} ${plan.workers && plan.workers > 1 ? 'agent streams' : 'stream'} · ${number(plan.steps)} ${plan.steps === 1 ? 'response' : 'responses'} each${plan.retries ? ` · ${number(1 + plan.retries)} attempts` : ''}`;
+  const rateLabel = catalog
+    ? `${RATE_LABELS[catalog.freshness]} · ${pricingDate.format(new Date(catalog.retrievedAt))}`
+    : error ? 'Prices unavailable' : 'Checking prices…';
   const receiptText = [
     'Prompt Info · Cost estimate',
     primary?.name ?? 'Model unavailable',
@@ -761,6 +776,7 @@ export default function AgentPlannerClient() {
         `${part.name}: ${ready ? formatUsd(part.value) : 'Unavailable'}`,
     ),
     workloadLabel,
+    rateLabel,
     ...(ready
       ? alternatives.map(
           (row) => `Same plan on ${row.name}: ${formatUsd(row.cost)}`,
@@ -793,6 +809,7 @@ export default function AgentPlannerClient() {
         ]),
         monthly: volume.kind !== 'single' ? volume.line : undefined,
         workload: workloadLabel,
+        rateLabel,
       });
       setCopied(
         saved
@@ -862,7 +879,7 @@ export default function AgentPlannerClient() {
         )}
         {hasOpenedMeasuredUsage && (
           <Suspense fallback={<p role="status">Loading usage calculator…</p>}>
-            <MeasuredUsage catalog={catalog} initialModel={primary?.name ?? ''} />
+            <MeasuredUsage catalog={catalog} rateLabel={rateLabel} initialModel={primary?.name ?? ''} />
           </Suspense>
         )}
       </div>
@@ -900,8 +917,7 @@ export default function AgentPlannerClient() {
                       ? 'OpenRouter API price catalog'
                       : 'Dated price catalog'}
                   </a>{' '}
-                  · {catalog.freshness === 'live' ? 'live' : 'dated fallback'} ·{' '}
-                  {new Date(catalog.retrievedAt).toLocaleDateString()}
+                  · {rateLabel}
                 </p>
               )}
             </section>
@@ -1963,15 +1979,7 @@ export default function AgentPlannerClient() {
                 scenarios, not guaranteed bounds.
               </p>
               {plan.cacheEnabled && ready && primary?.cold.totalCost != null && <p className="ticket-note">Same workload without caching: {formatUsd(primary.cold.totalCost)}.</p>}
-              <p className="ticket-source">
-                {catalog
-                  ? catalog.freshness === 'live'
-                    ? 'Live catalog rates'
-                    : catalog.freshness === 'cached'
-                      ? 'Cached rates. See sources for the date.'
-                      : 'Dated snapshot. Check current prices.'
-                  : 'Checking prices…'}
-              </p>
+              <p className="ticket-source">{rateLabel}{catalog?.isFallback && '. Check current prices.'}</p>
               <div className="ticket-barcode" aria-hidden="true" />
               <p className="ticket-footer">API usage only · No charges made</p>
             </div>
@@ -2080,6 +2088,11 @@ export default function AgentPlannerClient() {
           </button>
         </div>
       </div>
+      <p className="planner-exclusions">
+        <a className="planner-text-button inline-flex items-center" href="https://helloworldfirm.com/" target="_blank" rel="noopener noreferrer">
+          One-workflow review by Hello.World
+        </a>
+      </p>
     </div>
   );
 }

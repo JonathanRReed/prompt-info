@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 const siteUrl = 'https://prompt-info.helloworldfirm.com';
-const authorId = 'https://jonathanrreed.com/#person';
+const authorId = 'https://jonathanrreed.com/about/#person';
 const publisherId = 'https://helloworldfirm.com/#organization';
 
 // Google requires a real rating or review for software-app rich results,
