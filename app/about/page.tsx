@@ -31,7 +31,7 @@ const pageJsonLd = {
   url: 'https://prompt-info.helloworldfirm.com/about/',
   isPartOf: { '@id': 'https://prompt-info.helloworldfirm.com/#website' },
   datePublished: '2026-04-21',
-  dateModified: '2026-10-16',
+  dateModified: '2026-12-15',
   author: AUTHOR_REF,
   publisher: {
     '@type': 'Organization',
@@ -73,14 +73,14 @@ export default function AboutPage() {
             About Prompt Info
           </h1>
           <p className="mt-5 max-w-3xl text-base leading-8 text-rose-subtle sm:text-lg">
-            Prompt Info is a free calculator for estimating model usage across prompts, multi-turn sessions, and recurring workloads before execution.
+            Prompt Info estimates how many tokens a prompt or conversation will use and what it will cost. For a recurring task, you can also estimate the monthly bill.
           </p>
           <p className="mt-6 max-w-3xl text-sm leading-7 text-rose-subtle sm:text-base">
-            Prompt text stays in browser memory. Same-origin server routes collect public pricing and benchmark catalogs, and the calculator exposes its editable assumptions beside the result. There is nothing to sign up for.
+            Your prompt stays in your browser. You can compare the same request across models using their published prices. The calculator is free and works without an account.
           </p>
           <p className="mt-6 text-xs font-medium text-rose-muted">
             <time dateTime="2026-04-21">Published April 21, 2026</time>.{' '}
-            <time dateTime="2026-10-16">Updated October 16, 2026</time>.
+            <time dateTime="2026-12-15">Updated December 15, 2026</time>.
           </p>
         </div>
         <aside className="pi-facts">
