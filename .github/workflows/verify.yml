@@ -44,17 +44,39 @@ jobs:
       - name: Build
         run: bun run build
 
+  # The Playwright config builds the site itself before it serves it, so this
+  # job does not wait for the one above. Together the shards run every flow.
+  e2e:
+    name: flows (${{ matrix.node }}, ${{ matrix.shard }}/3)
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.4', '24.22.1']
+        shard: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.5'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      # The runner image ships Chrome, so the system libraries are there already.
+      # --with-deps would fetch them again and can hang on the Ubuntu mirror.
       - name: Install browser
-        run: bunx playwright install --with-deps chromium
-
+        run: bunx playwright install chromium
       - name: Desktop and mobile flows
-        run: bun run test:e2e
-
+        run: bun run test:e2e --shard=${{ matrix.shard }}/3
       - name: Keep browser audit evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: browser-audit-node-${{ matrix.node }}
+          name: browser-audit-node-${{ matrix.node }}-${{ matrix.shard }}
           path: test-results/
           retention-days: 3
           if-no-files-found: ignore
