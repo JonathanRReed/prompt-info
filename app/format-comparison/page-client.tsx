@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePromptScenario } from '../../components/ScenarioProvider';
 import { useHydrated } from '../../components/useHydrated';
 import { useTokenCounts } from '../../components/useTokenCounts';
@@ -65,16 +65,20 @@ export default function FormatComparisonPageClient() {
   const [selectedTokenizer, setSelectedTokenizer] = useState<FormatTokenizerKey>(() =>
     isFormatTokenizerKey(scenario?.tokenizer) ? scenario.tokenizer : 'o200k_base'
   );
+  const attempt = useRef(0);
   const [copyStatus, setCopyStatus] = useState<{ key: string; state: 'copied' | 'error' } | null>(null);
   const cards = useMemo(() => buildFormats(prompt), [prompt]);
 
   async function copyCard(key: string, content: string) {
+    const id = ++attempt.current;
     try {
       await navigator.clipboard.writeText(content);
-      setCopyStatus({ key, state: 'copied' });
-      window.setTimeout(() => setCopyStatus(current => (current?.key === key ? null : current)), 1_500);
+      if (id !== attempt.current) return;
+      const copied = { key, state: 'copied' } as const;
+      setCopyStatus(copied);
+      window.setTimeout(() => setCopyStatus(current => (current === copied ? null : current)), 1_500);
     } catch {
-      setCopyStatus({ key, state: 'error' });
+      if (id === attempt.current) setCopyStatus({ key, state: 'error' });
     }
   }
 

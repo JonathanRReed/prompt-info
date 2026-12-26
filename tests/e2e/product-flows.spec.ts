@@ -119,3 +119,23 @@ test('secondary pages remain readable in both themes and viewport sizes',async({
     }
   }
 });
+
+test('an earlier CSV copy timer leaves a later failure visible', async ({ page }) => {
+  await page.goto('/format-comparison/');
+  await expect(page.getByLabel('Source prompt')).toBeEnabled();
+  await page.evaluate(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { async writeText() { if (++attempts === 2) throw new Error('Copy refused'); } },
+    });
+  });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  const copy = page.getByRole('button', { name: /CSV snippet/ });
+  await copy.click();
+  await expect(copy).toHaveText('Copied');
+  await copy.click();
+  await expect(copy).toHaveText('Copy failed');
+  await page.clock.runFor(1501);
+  await expect(copy).toHaveText('Copy failed');
+});
